@@ -10,6 +10,17 @@ const EnvSchema = z.object({
     .default('info'),
   CORS_ORIGIN: z.string().default('http://localhost:5173'),
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
+  // Auth: HMAC key for stateless access tokens — required, so auth fails closed
+  // if it is unset. Access/refresh lifetimes in seconds (15 min / 30 days).
+  ACCESS_TOKEN_SECRET: z
+    .string()
+    .min(16, 'ACCESS_TOKEN_SECRET must be at least 16 characters'),
+  ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().positive().default(900),
+  REFRESH_TOKEN_TTL_SECONDS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(2592000),
 });
 
 const parsed = EnvSchema.safeParse(process.env);

@@ -1,0 +1,164 @@
+import { prisma } from '../lib/prisma.js';
+import { env } from '../lib/env.js';
+import { signupSchema, loginSchema, refreshSchema } from '@social-platform/shared';
+import { hashPassword, verifyPassword } from '../lib/password.js';
+import { signAccessToken, newRefreshToken, hashToken } from '../lib/tokens.js';
+import { httpError } from '../middleware/error.js';
+import { parseBody } from '../lib/validate.js';
+
+// Auth endpoints. Access tokens are stateless (signed, short-lived); refresh
+// tokens are opaque, stored only as a SHA-256 hash in a Session row, and rotated
+// on every use with reuse detection. The password hash is never returned.
+
+/** Fields safe to return to the account's own owner. Never the password hash. */
+function publicUser(user) {
+  return {
+    id: user.id,
+    email: user.email,
+    role: user.role,
+    status: user.status,
+    displayName: user.displayName,
+    dateOfBirth: user.dateOfBirth,
+    createdAt: user.createdAt,
+    profile: user.profile ?? undefined,
+  };
+}
+
+/** Mint an access token and persist a fresh refresh-token session. */
+async function issueSession(user, req) {
+  const accessToken = signAccessToken(
+    { id: user.id, role: user.role },
+    env.ACCESS_TOKEN_SECRET,
+    env.ACCESS_TOKEN_TTL_SECONDS,
+  );
+  const refresh = newRefreshToken();
+  await prisma.session.create({
+    data: {
+      userId: user.id,
+      refreshTokenHash: refresh.hash,
+      userAgent: req.headers['user-agent']?.slice(0, 255),
+      expiresAt: new Date(Date.now() + env.REFRESH_TOKEN_TTL_SECONDS * 1000),
+    },
+  });
+  return { accessToken, refreshToken: refresh.raw };
+}
+
+export async function signup(req, res) {
+  const data = parseBody(signupSchema, req.body);
+
+  const existing = await prisma.user.findUnique({ where: { email: data.email } });
+  if (existing) {
+    throw httpError(409, 'EMAIL_TAKEN', 'An account with this email already exists.');
+  }
+
+  const passwordHash = await hashPassword(data.password);
+  const user = await prisma.user.create({
+    data: {
+      email: data.email,
+      passwordHash,
+      role: data.role,
+      dateOfBirth: data.dateOfBirth,
+      displayName: data.displayName,
+      profile: { create: { languages: [], interests: [] } },
+      wallet: { create: {} },
+    },
+    include: { profile: true },
+  });
+
+  const session = await issueSession(user, req);
+  res.status(201).json({ user: publicUser(user), ...session });
+}
+
+export async function login(req, res) {
+  const data = parseBody(loginSchema, req.body);
+
+  const user = await prisma.user.findUnique({
+    where: { email: data.email },
+    include: { profile: true },
+  });
+  // One message for unknown-email and wrong-password so the endpoint cannot be
+  // used to enumerate which emails have accounts.
+  const ok = user?.passwordHash && (await verifyPassword(data.password, user.passwordHash));
+  if (!ok) {
+    throw httpError(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect.');
+  }
+  if (user.status !== 'ACTIVE') {
+    throw httpError(403, 'ACCOUNT_DISABLED', 'This account is not active.');
+  }
+
+  const session = await issueSession(user, req);
+  res.json({ user: publicUser(user), ...session });
+}
+
+export async function refresh(req, res) {
+  const { refreshToken } = parseBody(refreshSchema, req.body);
+  const session = await prisma.session.findUnique({
+    where: { refreshTokenHash: hashToken(refreshToken) },
+  });
+
+  const invalid = () =>
+    httpError(401, 'INVALID_REFRESH', 'Your session is no longer valid. Please sign in again.');
+
+  if (!session) throw invalid();
+  // Reuse detection: a revoked token presented again means it was already
+  // rotated (or stolen). Revoke the whole family and force a fresh sign-in.
+  if (session.revokedAt) {
+    await prisma.session.updateMany({
+      where: { userId: session.userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    throw invalid();
+  }
+  if (session.expiresAt.getTime() <= Date.now()) {
+    throw httpError(401, 'EXPIRED_REFRESH', 'Your session has expired. Please sign in again.');
+  }
+
+  const user = await prisma.user.findUnique({ where: { id: session.userId } });
+  if (!user || user.status !== 'ACTIVE') throw invalid();
+
+  const accessToken = signAccessToken(
+    { id: user.id, role: user.role },
+    env.ACCESS_TOKEN_SECRET,
+    env.ACCESS_TOKEN_TTL_SECONDS,
+  );
+  const rotated = newRefreshToken();
+  // Rotate atomically: revoke the old row (pointing to its successor) and create
+  // the new one in a single transaction.
+  await prisma.$transaction([
+    prisma.session.update({
+      where: { id: session.id },
+      data: { revokedAt: new Date(), replacedByHash: rotated.hash },
+    }),
+    prisma.session.create({
+      data: {
+        userId: user.id,
+        refreshTokenHash: rotated.hash,
+        userAgent: req.headers['user-agent']?.slice(0, 255),
+        expiresAt: new Date(Date.now() + env.REFRESH_TOKEN_TTL_SECONDS * 1000),
+      },
+    }),
+  ]);
+
+  res.json({ accessToken, refreshToken: rotated.raw });
+}
+
+export async function logout(req, res) {
+  // Idempotent best-effort: revoke the presented refresh token's session.
+  const token = typeof req.body?.refreshToken === 'string' ? req.body.refreshToken : null;
+  if (token) {
+    await prisma.session.updateMany({
+      where: { refreshTokenHash: hashToken(token), revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+  }
+  res.status(204).end();
+}
+
+export async function me(req, res) {
+  const user = await prisma.user.findUnique({
+    where: { id: req.user.id },
+    include: { profile: true },
+  });
+  if (!user) throw httpError(401, 'UNAUTHENTICATED', 'Your session is no longer valid.');
+  res.json({ user: publicUser(user) });
+}

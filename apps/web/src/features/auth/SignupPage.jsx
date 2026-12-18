@@ -1,0 +1,153 @@
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Link, useNavigate } from 'react-router-dom';
+import { signupSchema, PASSWORD_POLICY, ROLES } from '@social-platform/shared';
+import {
+  Button,
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  Input,
+  FieldError,
+} from '@social-platform/ui';
+import { api } from '../../lib/api.js';
+import { useAuth } from '../../stores/auth.js';
+
+const ROLE_OPTIONS = [
+  { value: ROLES.CUSTOMER, title: 'Meet people', hint: 'Discover and talk' },
+  { value: ROLES.HOST, title: 'Host & earn', hint: 'Take calls, get paid' },
+];
+
+export default function SignupPage() {
+  const navigate = useNavigate();
+  const setSession = useAuth((s) => s.setSession);
+  const [serverError, setServerError] = useState(null);
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(signupSchema),
+    defaultValues: { role: ROLES.CUSTOMER, acceptedTerms: false },
+  });
+
+  async function onSubmit(values) {
+    setServerError(null);
+    try {
+      const data = await api.post('/auth/signup', values, { auth: false });
+      setSession(data);
+      navigate('/app', { replace: true });
+    } catch (err) {
+      setServerError(err.message || 'Could not create your account. Please try again.');
+    }
+  }
+
+  return (
+    <main className="min-h-screen bg-background px-4 py-10">
+      <div className="mx-auto w-full max-w-md">
+        <Card>
+          <CardHeader>
+            <CardTitle>Create your account</CardTitle>
+            <CardDescription>Verified adults only — you must be 18 or older.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+              <Input
+                label="Display name"
+                autoComplete="name"
+                {...register('displayName')}
+                error={errors.displayName?.message}
+              />
+              <Input
+                label="Email"
+                type="email"
+                autoComplete="email"
+                {...register('email')}
+                error={errors.email?.message}
+              />
+              <div>
+                <Input
+                  label="Password"
+                  type="password"
+                  autoComplete="new-password"
+                  aria-describedby="password-help"
+                  {...register('password')}
+                  error={errors.password?.message}
+                />
+                {!errors.password && (
+                  <p id="password-help" className="mt-1 text-sm text-slate-600">
+                    {PASSWORD_POLICY.message}
+                  </p>
+                )}
+              </div>
+              <Input
+                label="Date of birth"
+                type="date"
+                autoComplete="bday"
+                {...register('dateOfBirth')}
+                error={errors.dateOfBirth?.message}
+              />
+
+              <fieldset>
+                <legend className="mb-1 block text-sm font-medium text-ink">I want to…</legend>
+                <div className="grid grid-cols-2 gap-2">
+                  {ROLE_OPTIONS.map((option) => (
+                    <label
+                      key={option.value}
+                      className="flex cursor-pointer flex-col rounded-xl border border-gray-300 p-3 text-sm transition-colors has-[:checked]:border-primary has-[:checked]:ring-2 has-[:checked]:ring-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary"
+                    >
+                      <input
+                        type="radio"
+                        value={option.value}
+                        className="sr-only"
+                        {...register('role')}
+                      />
+                      <span className="font-medium text-ink">{option.title}</span>
+                      <span className="text-slate-600">{option.hint}</span>
+                    </label>
+                  ))}
+                </div>
+                <FieldError>{errors.role?.message}</FieldError>
+              </fieldset>
+
+              <div>
+                <label className="flex items-start gap-2 text-sm text-ink">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 h-4 w-4 rounded border-gray-300 text-primary focus-visible:ring-2 focus-visible:ring-primary"
+                    {...register('acceptedTerms')}
+                  />
+                  <span>
+                    I am 18 or older and I agree to the terms and privacy policy.
+                  </span>
+                </label>
+                <FieldError>{errors.acceptedTerms?.message}</FieldError>
+              </div>
+
+              {serverError && (
+                <p role="alert" className="rounded-lg bg-error/10 px-3 py-2 text-sm text-error">
+                  {serverError}
+                </p>
+              )}
+
+              <Button type="submit" size="lg" loading={isSubmitting} className="w-full">
+                Create account
+              </Button>
+            </form>
+
+            <p className="mt-4 text-center text-sm text-slate-600">
+              Already have an account?{' '}
+              <Link to="/login" className="font-medium text-primary hover:underline">
+                Sign in
+              </Link>
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    </main>
+  );
+}

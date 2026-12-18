@@ -7,6 +7,9 @@ import { logger } from './lib/logger.js';
 import { baseRateLimit } from './middleware/rateLimit.js';
 import { notFound, errorHandler } from './middleware/error.js';
 import { healthRouter } from './routes/health.js';
+import { authRouter } from './routes/auth.js';
+import { profileRouter } from './routes/profile.js';
+import { walletRouter } from './routes/wallet.js';
 
 /** Build the Express app. Kept separate from the server so tests can import it. */
 export function createApp() {
@@ -20,6 +23,9 @@ export function createApp() {
   app.use(baseRateLimit);
 
   app.use('/health', healthRouter);
+  app.use('/auth', authRouter);
+  app.use('/profile', profileRouter);
+  app.use('/wallet', walletRouter);
   app.get('/', (req, res) => res.json({ name: 'social-platform api', status: 'ok' }));
 
   app.use(notFound);

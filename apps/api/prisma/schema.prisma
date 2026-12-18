@@ -22,3 +22,161 @@ model AppSetting {
 
   @@index([category])
 }
+
+// ---------------------------------------------------------------------------
+// Phase 1 — Identity & profile
+// ---------------------------------------------------------------------------
+
+/// Primary account role. Mirrors ROLES in @social-platform/shared.
+enum Role {
+  CUSTOMER
+  HOST
+  ADMIN
+}
+
+/// Account lifecycle. DELETED is a soft-delete marker (see User.deletedAt);
+/// users are never hard-deleted while money history exists.
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+/// Host/identity verification state. Verification is performed by a human or KYC
+/// provider later; the platform stores only the resulting status, never the
+/// underlying identity documents.
+enum VerificationStatus {
+  UNVERIFIED
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+/// A person who can sign in. Email is stored lowercased (the app normalises it
+/// before writing) so the unique constraint is effectively case-insensitive.
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  passwordHash String? // null for OAuth-only accounts (no local password)
+  role         Role       @default(CUSTOMER)
+  status       UserStatus @default(ACTIVE)
+  dateOfBirth  DateTime // drives the 18+ adult age-gate at signup
+  displayName  String
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  deletedAt    DateTime? // set when status becomes DELETED; row kept for audit
+
+  profile       Profile?
+  sessions      Session[]
+  wallet        Wallet?
+  ledgerEntries LedgerEntry[]
+
+  @@index([createdAt])
+}
+
+/// Public-facing profile. Deliberately holds only COARSE location (city) and no
+/// identity-document, precise-geo or banking data — those are never stored here
+/// or anywhere else in the schema.
+model Profile {
+  id                 String             @id @default(cuid())
+  userId             String             @unique
+  user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bio                String?
+  gender             String?
+  city               String? // coarse location only — never precise coordinates
+  languages          String[]
+  interests          String[]
+  avatarUrl          String?
+  verificationStatus VerificationStatus @default(UNVERIFIED)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+}
+
+/// A refresh-token session. We store ONLY a SHA-256 hash of the refresh token,
+/// never the raw token, so a database leak cannot be replayed as a login.
+/// Rotation: on refresh the old row is revoked and replacedByHash points to its
+/// successor, giving a reuse-detection lineage.
+model Session {
+  id               String    @id @default(cuid())
+  userId           String
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokenHash String    @unique
+  userAgent        String?
+  createdAt        DateTime  @default(now())
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  replacedByHash   String? // SHA-256 of the token that superseded this one
+
+  @@index([userId])
+}
+
+// ---------------------------------------------------------------------------
+// Phase 2 — Wallet & append-only ledger
+// ---------------------------------------------------------------------------
+
+/// Which balance a ledger entry moves. The three buckets are tracked separately
+/// and never silently combined:
+///   PURCHASED — coins the customer paid real money for
+///   PROMO     — promotional coins funded by the platform
+///   EARNINGS  — a host's share of paid interactions
+enum LedgerBucket {
+  PURCHASED
+  PROMO
+  EARNINGS
+}
+
+/// The business reason for a ledger entry.
+enum LedgerType {
+  RECHARGE
+  CALL_CHARGE
+  CALL_REFUND
+  GIFT_SENT
+  GIFT_RECEIVED
+  PAYOUT
+  PROMO_CREDIT
+  ADJUSTMENT
+}
+
+/// A user's balances, in integer minor units (paise). BigInt because realistic
+/// lifetime sums in paise exceed a 32-bit integer. The wallet is a cached
+/// convenience total; the ledger is the source of truth, and the two are written
+/// together inside one transaction.
+model Wallet {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purchasedMinor BigInt   @default(0)
+  promoMinor     BigInt   @default(0)
+  earningsMinor  BigInt   @default(0)
+  currency       String   @default("INR")
+  updatedAt      DateTime @updatedAt
+}
+
+/// APPEND-ONLY money ledger. A row is never updated or deleted; a reversal or
+/// refund is a NEW compensating entry (e.g. CALL_REFUND) of the opposite sign.
+/// There is intentionally no updatedAt. amountMinor is signed (credit > 0,
+/// debit < 0); balanceAfterMinor records the running balance of `bucket`
+/// immediately after this entry, so any balance is auditable from history alone.
+/// idempotencyKey is unique: a retried money operation reuses the same key and
+/// is therefore applied at most once.
+/// The user relation has no cascade on purpose — a user with ledger history
+/// cannot be hard-deleted (they are soft-deleted instead), preserving the audit
+/// trail.
+model LedgerEntry {
+  id                String       @id @default(cuid())
+  userId            String
+  user              User         @relation(fields: [userId], references: [id])
+  bucket            LedgerBucket
+  type              LedgerType
+  amountMinor       BigInt // signed: credit +, debit -
+  balanceAfterMinor BigInt // running balance of `bucket` after this entry
+  currency          String       @default("INR")
+  idempotencyKey    String?      @unique
+  refType           String? // e.g. "call", "recharge", "payout"
+  refId             String? // id of the referenced domain object
+  note              String?
+  createdAt         DateTime     @default(now())
+
+  @@index([userId, createdAt])
+  @@index([refType, refId])
+}

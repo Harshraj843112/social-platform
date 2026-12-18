@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 process.env.NODE_ENV = 'test';
 process.env.LOG_LEVEL = 'silent';
 process.env.DATABASE_URL ||= 'postgresql://test:test@localhost:5432/test?schema=public';
+process.env.ACCESS_TOKEN_SECRET ||= 'test-access-token-secret-0123456789';
 
 const { default: request } = await import('supertest');
 const { createApp } = await import('../app.js');
@@ -31,6 +32,6 @@ describe('health routes', () => {
   it('unknown route returns a 404 json body', async () => {
     const res = await request(app).get('/nope');
     assert.equal(res.status, 404);
-    assert.equal(res.body.error, 'Not found');
+    assert.equal(res.body.error.code, 'NOT_FOUND');
   });
 });
