@@ -1,0 +1,29 @@
+{
+  "name": "social-platform",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.24.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev:api": "pnpm --filter @social-platform/api dev",
+    "start:api": "pnpm --filter @social-platform/api start",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "pnpm -r --if-present test",
+    "db:generate": "pnpm --filter @social-platform/api db:generate",
+    "db:migrate": "pnpm --filter @social-platform/api db:migrate",
+    "db:seed": "pnpm --filter @social-platform/api db:seed",
+    "db:studio": "pnpm --filter @social-platform/api db:studio"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "globals": "^17.0.0",
+    "prettier": "^3.10.3"
+  }
+}

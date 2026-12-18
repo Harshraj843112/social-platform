@@ -1,0 +1,29 @@
+import express from 'express';
+import helmet from 'helmet';
+import cors from 'cors';
+import pinoHttp from 'pino-http';
+import { env } from './lib/env.js';
+import { logger } from './lib/logger.js';
+import { baseRateLimit } from './middleware/rateLimit.js';
+import { notFound, errorHandler } from './middleware/error.js';
+import { healthRouter } from './routes/health.js';
+
+/** Build the Express app. Kept separate from the server so tests can import it. */
+export function createApp() {
+  const app = express();
+
+  app.disable('x-powered-by');
+  app.use(helmet());
+  app.use(cors({ origin: env.CORS_ORIGIN, credentials: true }));
+  app.use(express.json({ limit: '1mb' }));
+  app.use(pinoHttp({ logger }));
+  app.use(baseRateLimit);
+
+  app.use('/health', healthRouter);
+  app.get('/', (req, res) => res.json({ name: 'social-platform api', status: 'ok' }));
+
+  app.use(notFound);
+  app.use(errorHandler);
+
+  return app;
+}

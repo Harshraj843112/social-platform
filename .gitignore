@@ -1,0 +1,30 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# env & secrets (never commit real secrets; .env.example is the template)
+.env
+.env.*
+!.env.example
+
+# build output
+dist/
+build/
+*.tsbuildinfo
+
+# prisma generated client (regenerated via `prisma generate`)
+**/generated/
+.prisma/
+
+# test & coverage
+coverage/
+.vitest/
+
+# logs
+*.log
+logs/
+
+# os / editor
+.DS_Store
+Thumbs.db
+.idea/

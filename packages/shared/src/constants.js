@@ -1,0 +1,97 @@
+// Single source of truth for cross-cutting business constants.
+// Both the API and the web app import from here so each rule is defined once.
+
+/** Primary user roles. */
+export const ROLES = Object.freeze({
+  CUSTOMER: 'CUSTOMER',
+  HOST: 'HOST',
+  ADMIN: 'ADMIN',
+});
+
+/** Administrative subroles (only meaningful when role === ADMIN). */
+export const ADMIN_SUBROLES = Object.freeze({
+  SUPER_ADMIN: 'SUPER_ADMIN',
+  MODERATOR: 'MODERATOR',
+  FINANCE_MANAGER: 'FINANCE_MANAGER',
+  CUSTOMER_SUPPORT: 'CUSTOMER_SUPPORT',
+  HOST_MANAGER: 'HOST_MANAGER',
+  MARKETING_MANAGER: 'MARKETING_MANAGER',
+});
+
+/** Server-authoritative call lifecycle states. */
+export const CALL_STATES = Object.freeze({
+  CREATED: 'CREATED',
+  RINGING: 'RINGING',
+  ACCEPTED: 'ACCEPTED',
+  CONNECTING: 'CONNECTING',
+  CONNECTED: 'CONNECTED',
+  FREE_TRIAL: 'FREE_TRIAL',
+  AWAITING_PAID_CONSENT: 'AWAITING_PAID_CONSENT',
+  PAID_ACTIVE: 'PAID_ACTIVE',
+  RECONNECTING: 'RECONNECTING',
+  ENDED: 'ENDED',
+  FAILED: 'FAILED',
+  REJECTED: 'REJECTED',
+  CANCELLED: 'CANCELLED',
+  TIMEOUT: 'TIMEOUT',
+  SETTLED: 'SETTLED',
+});
+
+/**
+ * Allowed call-state transitions. The billing engine (Phase 4) rejects any
+ * transition not listed here. Every terminal outcome funnels to SETTLED, which
+ * is where final money settlement happens exactly once.
+ */
+export const CALL_TRANSITIONS = Object.freeze({
+  CREATED: ['RINGING', 'CANCELLED', 'FAILED', 'TIMEOUT'],
+  RINGING: ['ACCEPTED', 'REJECTED', 'CANCELLED', 'TIMEOUT', 'FAILED'],
+  ACCEPTED: ['CONNECTING', 'CANCELLED', 'FAILED'],
+  CONNECTING: ['CONNECTED', 'FAILED', 'TIMEOUT', 'CANCELLED'],
+  CONNECTED: ['FREE_TRIAL', 'PAID_ACTIVE', 'ENDED', 'FAILED', 'RECONNECTING'],
+  FREE_TRIAL: ['AWAITING_PAID_CONSENT', 'ENDED', 'FAILED', 'RECONNECTING'],
+  AWAITING_PAID_CONSENT: ['PAID_ACTIVE', 'ENDED', 'TIMEOUT', 'FAILED', 'RECONNECTING'],
+  PAID_ACTIVE: ['ENDED', 'FAILED', 'RECONNECTING'],
+  RECONNECTING: ['CONNECTED', 'FREE_TRIAL', 'PAID_ACTIVE', 'ENDED', 'FAILED', 'TIMEOUT'],
+  ENDED: ['SETTLED'],
+  FAILED: ['SETTLED'],
+  REJECTED: ['SETTLED'],
+  CANCELLED: ['SETTLED'],
+  TIMEOUT: ['SETTLED'],
+  SETTLED: [],
+});
+
+/** States in which paid billing may accrue. */
+export const BILLABLE_STATES = Object.freeze(['PAID_ACTIVE']);
+
+/** Currency handled in integer minor units (paise). Never use floats for money. */
+export const CURRENCY = Object.freeze({
+  CODE: 'INR',
+  MINOR_UNITS_PER_MAJOR: 100, // 1 INR = 100 paise
+});
+
+/** Settings categories used by the AppSetting table. */
+export const SETTING_CATEGORIES = Object.freeze({
+  CALLING: 'CALLING',
+  WALLET: 'WALLET',
+  COMMISSION: 'COMMISSION',
+  GENERAL: 'GENERAL',
+});
+
+/**
+ * Default, admin-editable business rules. Seeded into AppSetting and used as a
+ * fallback when a row is missing. NOTHING here is hardcoded at a call site — the
+ * engine reads AppSetting, which falls back to these. Money is in minor units.
+ */
+export const DEFAULT_SETTINGS = Object.freeze({
+  'calling.freeTrialSeconds': { value: 15, category: SETTING_CATEGORIES.CALLING },
+  'calling.audioPricePerMinuteMinor': { value: 500, category: SETTING_CATEGORIES.CALLING }, // ₹5.00/min
+  'calling.videoPricePerMinuteMinor': { value: 900, category: SETTING_CATEGORIES.CALLING }, // ₹9.00/min
+  'calling.lowBalanceWarningSeconds': { value: 20, category: SETTING_CATEGORIES.CALLING },
+  'calling.ringTimeoutSeconds': { value: 45, category: SETTING_CATEGORIES.CALLING },
+  'commission.platformPercent': { value: 30, category: SETTING_CATEGORIES.COMMISSION }, // platform keeps 30%
+  'wallet.minRechargeMinor': { value: 1000, category: SETTING_CATEGORIES.WALLET }, // ₹10.00
+  'wallet.minWithdrawalMinor': { value: 50000, category: SETTING_CATEGORIES.WALLET }, // ₹500.00
+});
+
+/** Minimum age (years) for the adult age-gate. */
+export const MINIMUM_AGE_YEARS = 18;

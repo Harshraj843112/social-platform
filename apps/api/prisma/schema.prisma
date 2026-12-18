@@ -1,0 +1,24 @@
+// Baseline schema (Phase 0). Models grow per phase; migrations are the source of truth.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Admin-editable business rules (pricing, commission, free-trial, limits).
+/// Nothing is hardcoded at call sites: the engine reads AppSetting, falling back
+/// to DEFAULT_SETTINGS in @social-platform/shared when a row is missing.
+model AppSetting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     Json
+  category  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([category])
+}
