@@ -4,6 +4,7 @@ import { Avatar, Badge, Button, Card, CardContent } from '@social-platform/ui';
 import { api } from '../../lib/api.js';
 import { useLike, useBlock } from './useSocial.js';
 import { useCallStore } from '../calls/callStore.js';
+import GiftDialog from '../gifts/GiftDialog.jsx';
 import ReportDialog from './ReportDialog.jsx';
 
 // A single discovery result. Shows only the public, privacy-safe fields the API
@@ -25,6 +26,7 @@ export default function ProfileCard({ profile, actions = true }) {
   const [matched, setMatched] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const [giftOpen, setGiftOpen] = useState(false);
   const [opening, setOpening] = useState(false);
 
   if (hidden) return null; // just blocked — drop immediately (the list also refetches)
@@ -106,6 +108,9 @@ export default function ProfileCard({ profile, actions = true }) {
                 📞 Call
               </Button>
             </div>
+            <Button variant="outline" className="w-full" onClick={() => setGiftOpen(true)}>
+              🎁 Send gift
+            </Button>
             <div className="flex gap-2">
               <Button
                 variant="outline"
@@ -135,6 +140,10 @@ export default function ProfileCard({ profile, actions = true }) {
           displayName={displayName}
           onClose={() => setReportOpen(false)}
         />
+      )}
+
+      {giftOpen && (
+        <GiftDialog recipientId={id} displayName={displayName} onClose={() => setGiftOpen(false)} />
       )}
     </Card>
   );
