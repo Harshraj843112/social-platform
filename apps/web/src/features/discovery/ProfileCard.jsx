@@ -1,12 +1,39 @@
-import { Avatar, Badge, Card, CardContent } from '@social-platform/ui';
+import { useState } from 'react';
+import { Avatar, Badge, Button, Card, CardContent } from '@social-platform/ui';
+import { useLike, useBlock } from './useSocial.js';
+import ReportDialog from './ReportDialog.jsx';
 
 // A single discovery result. Shows only the public, privacy-safe fields the API
-// returns (age, never date of birth; coarse city only; no contact details).
-export default function ProfileCard({ profile }) {
-  const { displayName, age, city, gender, languages, interests, avatarUrl, verificationStatus } =
+// returns (age, never date of birth; coarse city only). With `actions` (the
+// default) it carries Like / Block / Report controls; the matches page renders
+// it with actions={false} for a plain display.
+export default function ProfileCard({ profile, actions = true }) {
+  const { id, displayName, age, city, gender, languages, interests, avatarUrl, verificationStatus } =
     profile;
   const tags = [...(languages ?? []), ...(interests ?? [])].slice(0, 4);
   const subtitle = [gender, city].filter(Boolean).join(' · ');
+
+  const like = useLike();
+  const block = useBlock();
+  const [liked, setLiked] = useState(false);
+  const [matched, setMatched] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+
+  if (hidden) return null; // just blocked — drop immediately (the list also refetches)
+
+  function onLike() {
+    like.mutate(id, {
+      onSuccess: (res) => {
+        setLiked(true);
+        setMatched(Boolean(res?.match));
+      },
+    });
+  }
+
+  function onBlock() {
+    block.mutate(id, { onSuccess: () => setHidden(true) });
+  }
 
   return (
     <Card className="h-full">
@@ -29,7 +56,51 @@ export default function ProfileCard({ profile }) {
             ))}
           </div>
         )}
+
+        {actions && (
+          <div className="mt-auto w-full space-y-2 pt-2">
+            {matched ? (
+              <Badge tone="primary">It’s a match! 🎉</Badge>
+            ) : (
+              <Button
+                className="w-full"
+                onClick={onLike}
+                loading={like.isPending}
+                disabled={liked}
+              >
+                {liked ? 'Liked ♥' : 'Like'}
+              </Button>
+            )}
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                className="flex-1"
+                onClick={onBlock}
+                loading={block.isPending}
+              >
+                Block
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="flex-1"
+                onClick={() => setReportOpen(true)}
+              >
+                Report
+              </Button>
+            </div>
+          </div>
+        )}
       </CardContent>
+
+      {reportOpen && (
+        <ReportDialog
+          targetUserId={id}
+          displayName={displayName}
+          onClose={() => setReportOpen(false)}
+        />
+      )}
     </Card>
   );
 }

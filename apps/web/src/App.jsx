@@ -6,6 +6,7 @@ import RequireAuth from './features/auth/RequireAuth.jsx';
 import AppHome from './features/app/AppHome.jsx';
 import WalletPage from './features/wallet/WalletPage.jsx';
 import DiscoveryPage from './features/discovery/DiscoveryPage.jsx';
+import MatchesPage from './features/matches/MatchesPage.jsx';
 
 // Top-level routes. The marketing landing stays public at '/'; auth pages are
 // public; '/app' is gated behind a verified session.
@@ -36,6 +37,14 @@ export default function App() {
         element={
           <RequireAuth>
             <DiscoveryPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/matches"
+        element={
+          <RequireAuth>
+            <MatchesPage />
           </RequireAuth>
         }
       />
