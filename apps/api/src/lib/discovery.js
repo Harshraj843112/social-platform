@@ -32,6 +32,13 @@ export async function findDiscoverableUsers(viewerId, filter) {
     status: 'ACTIVE',
     id: { not: viewerId },
     dateOfBirth: { gte: dobFrom, lte: dobTo },
+    // Hide anyone blocked in EITHER direction — a block cuts visibility both ways.
+    NOT: {
+      OR: [
+        { blocksReceived: { some: { blockerId: viewerId } } }, // viewer blocked them
+        { blocksMade: { some: { blockedId: viewerId } } }, // they blocked viewer
+      ],
+    },
     ...(Object.keys(profileWhere).length ? { profile: { is: profileWhere } } : {}),
   };
 

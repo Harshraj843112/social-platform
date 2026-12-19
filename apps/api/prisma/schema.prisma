@@ -66,10 +66,16 @@ model User {
   updatedAt    DateTime   @updatedAt
   deletedAt    DateTime? // set when status becomes DELETED; row kept for audit
 
-  profile       Profile?
-  sessions      Session[]
-  wallet        Wallet?
-  ledgerEntries LedgerEntry[]
+  profile        Profile?
+  sessions       Session[]
+  wallet         Wallet?
+  ledgerEntries  LedgerEntry[]
+  likesGiven     Like[]       @relation("LikesGiven")
+  likesReceived  Like[]       @relation("LikesReceived")
+  blocksMade     Block[]      @relation("BlocksMade")
+  blocksReceived Block[]      @relation("BlocksReceived")
+  reportsMade    Report[]     @relation("ReportsMade")
+  reportsAgainst Report[]     @relation("ReportsAgainst")
 
   @@index([createdAt])
 }
@@ -179,4 +185,57 @@ model LedgerEntry {
 
   @@index([userId, createdAt])
   @@index([refType, refId])
+}
+
+// ---------------------------------------------------------------------------
+// Phase 3 — Social graph (likes/mutual match, block, report)
+// ---------------------------------------------------------------------------
+
+/// A one-directional "like". A MUTUAL match exists when both directions are
+/// present (A likes B AND B likes A) — there is deliberately no separate Match
+/// row; it is derived, so a match can never drift out of sync with its likes.
+/// @@unique keeps a like idempotent (re-liking is a no-op, not a duplicate).
+model Like {
+  id        String   @id @default(cuid())
+  likerId   String
+  liker     User     @relation("LikesGiven", fields: [likerId], references: [id], onDelete: Cascade)
+  likedId   String
+  liked     User     @relation("LikesReceived", fields: [likedId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([likerId, likedId])
+  @@index([likedId])
+}
+
+/// A block. While a block exists in EITHER direction the two users must not see
+/// or interact with each other (enforced server-side in discovery, likes, chat
+/// and calls). @@unique makes blocking idempotent.
+model Block {
+  id        String   @id @default(cuid())
+  blockerId String
+  blocker   User     @relation("BlocksMade", fields: [blockerId], references: [id], onDelete: Cascade)
+  blockedId String
+  blocked   User     @relation("BlocksReceived", fields: [blockedId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([blockerId, blockedId])
+  @@index([blockedId])
+}
+
+/// An abuse report, kept for moderation/audit. `reason` is one of the shared
+/// REPORT_REASONS (validated at the API); `status` tracks triage. Reports are
+/// never hard-deleted — they are a safety record.
+model Report {
+  id         String   @id @default(cuid())
+  reporterId String
+  reporter   User     @relation("ReportsMade", fields: [reporterId], references: [id], onDelete: Cascade)
+  reportedId String
+  reported   User     @relation("ReportsAgainst", fields: [reportedId], references: [id], onDelete: Cascade)
+  reason     String
+  detail     String?
+  status     String   @default("OPEN")
+  createdAt  DateTime @default(now())
+
+  @@index([reportedId])
+  @@index([status, createdAt])
 }
