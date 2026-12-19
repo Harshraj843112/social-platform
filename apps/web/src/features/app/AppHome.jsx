@@ -28,8 +28,14 @@ export default function AppHome() {
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-sm text-slate-600">
-              Discovery, chat and paid calls arrive in the next phases.
+              Browse people now; chat and paid calls arrive in the next phases.
             </p>
+            <Link
+              to="/discovery"
+              className="flex w-full items-center justify-center rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              Browse people
+            </Link>
             <Link
               to="/wallet"
               className="flex w-full items-center justify-center rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"

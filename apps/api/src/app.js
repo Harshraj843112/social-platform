@@ -10,6 +10,7 @@ import { healthRouter } from './routes/health.js';
 import { authRouter } from './routes/auth.js';
 import { profileRouter } from './routes/profile.js';
 import { walletRouter } from './routes/wallet.js';
+import { discoveryRouter } from './routes/discovery.js';
 
 /** Build the Express app. Kept separate from the server so tests can import it. */
 export function createApp() {
@@ -26,6 +27,7 @@ export function createApp() {
   app.use('/auth', authRouter);
   app.use('/profile', profileRouter);
   app.use('/wallet', walletRouter);
+  app.use('/discovery', discoveryRouter);
   app.get('/', (req, res) => res.json({ name: 'social-platform api', status: 'ok' }));
 
   app.use(notFound);
