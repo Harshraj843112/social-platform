@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Avatar, Badge, Button, Card, CardContent } from '@social-platform/ui';
 import { useLike, useBlock } from './useSocial.js';
+import { useCallStore } from '../calls/callStore.js';
 import ReportDialog from './ReportDialog.jsx';
 
 // A single discovery result. Shows only the public, privacy-safe fields the API
@@ -15,6 +16,8 @@ export default function ProfileCard({ profile, actions = true }) {
 
   const like = useLike();
   const block = useBlock();
+  const startCall = useCallStore((s) => s.startCall);
+  const callBusy = useCallStore((s) => s.phase !== 'idle');
   const [liked, setLiked] = useState(false);
   const [matched, setMatched] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -71,6 +74,14 @@ export default function ProfileCard({ profile, actions = true }) {
                 {liked ? 'Liked ♥' : 'Like'}
               </Button>
             )}
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => startCall({ id, displayName, avatarUrl }, 'AUDIO')}
+              disabled={callBusy}
+            >
+              📞 Audio call
+            </Button>
             <div className="flex gap-2">
               <Button
                 variant="outline"

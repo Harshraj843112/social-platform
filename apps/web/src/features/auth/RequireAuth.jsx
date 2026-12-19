@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { Spinner } from '@social-platform/ui';
 import { useAuth } from '../../stores/auth.js';
+import CallCenter from '../calls/CallCenter.jsx';
 
 // Route guard. If a token was restored from storage (status 'loading'), verify
 // it once via /auth/me before deciding; otherwise redirect anonymous users to
@@ -28,5 +29,10 @@ export default function RequireAuth({ children }) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }
 
-  return children;
+  return (
+    <>
+      {children}
+      <CallCenter />
+    </>
+  );
 }
