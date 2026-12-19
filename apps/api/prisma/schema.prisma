@@ -83,6 +83,8 @@ model User {
   messagesSent   Message[]      @relation("MessagesSent")
   withdrawals    Withdrawal[]   @relation("HostWithdrawals")
   withdrawalsDecided Withdrawal[] @relation("WithdrawalDecider")
+  giftsSent      GiftTransaction[] @relation("GiftsSent")
+  giftsReceived  GiftTransaction[] @relation("GiftsReceived")
 
   @@index([createdAt])
 }
@@ -313,6 +315,34 @@ model Call {
   @@index([callerId, createdAt])
   @@index([calleeId, createdAt])
   @@index([status])
+}
+
+// ---------------------------------------------------------------------------
+// Phase 5 — Virtual gifts
+// ---------------------------------------------------------------------------
+
+/// A sent virtual gift. The catalog lives in @social-platform/shared
+/// (GIFT_CATALOG); the price, the host's earning share and the commission % are
+/// SNAPSHOTTED here at send time so later catalog/commission changes never alter
+/// a gift already sent. The money move (sender PURCHASED debit + recipient
+/// EARNINGS credit) is written to the append-only ledger in the same transaction.
+/// No cascade from User on purpose: gift money history is preserved (soft-delete).
+model GiftTransaction {
+  id                String   @id @default(cuid())
+  senderId          String
+  sender            User     @relation("GiftsSent", fields: [senderId], references: [id])
+  recipientId       String
+  recipient         User     @relation("GiftsReceived", fields: [recipientId], references: [id])
+  giftCode          String // catalog code (e.g. "rose")
+  giftName          String // snapshot of the display name
+  priceMinor        BigInt // snapshot of the gift price paid by the sender
+  hostEarningMinor  BigInt // snapshot of the recipient's credited share
+  commissionPercent Int // snapshot of the platform commission % at send time
+  currency          String   @default("INR")
+  createdAt         DateTime @default(now())
+
+  @@index([senderId, createdAt])
+  @@index([recipientId, createdAt])
 }
 
 // ---------------------------------------------------------------------------

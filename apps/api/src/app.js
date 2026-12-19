@@ -15,6 +15,7 @@ import { socialRouter } from './routes/social.js';
 import { callRouter } from './routes/calls.js';
 import { chatRouter } from './routes/chat.js';
 import { payoutRouter } from './routes/payouts.js';
+import { giftRouter } from './routes/gifts.js';
 import { adminRouter } from './routes/admin.js';
 
 /** Build the Express app. Kept separate from the server so tests can import it. */
@@ -37,6 +38,7 @@ export function createApp() {
   app.use('/calls', callRouter);
   app.use('/chat', chatRouter);
   app.use('/payouts', payoutRouter);
+  app.use('/gifts', giftRouter);
   app.use('/admin', adminRouter);
   app.get('/', (req, res) => res.json({ name: 'social-platform api', status: 'ok' }));
 

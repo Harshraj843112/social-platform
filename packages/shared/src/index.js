@@ -9,3 +9,4 @@ export * from './discovery.js';
 export * from './chat.js';
 export * from './moderation.js';
 export * from './presence.js';
+export * from './gifts.js';
