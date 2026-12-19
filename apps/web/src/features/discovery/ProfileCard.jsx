@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Avatar, Badge, Button, Card, CardContent } from '@social-platform/ui';
+import { api } from '../../lib/api.js';
 import { useLike, useBlock } from './useSocial.js';
 import { useCallStore } from '../calls/callStore.js';
 import ReportDialog from './ReportDialog.jsx';
@@ -18,12 +20,24 @@ export default function ProfileCard({ profile, actions = true }) {
   const block = useBlock();
   const startCall = useCallStore((s) => s.startCall);
   const callBusy = useCallStore((s) => s.phase !== 'idle');
+  const navigate = useNavigate();
   const [liked, setLiked] = useState(false);
   const [matched, setMatched] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const [opening, setOpening] = useState(false);
 
   if (hidden) return null; // just blocked — drop immediately (the list also refetches)
+
+  async function onMessage() {
+    setOpening(true);
+    try {
+      const { conversationId } = await api.post('/chat/conversations', { userId: id });
+      navigate(`/chat/${conversationId}`);
+    } catch {
+      setOpening(false); // stay on the card; the user can retry
+    }
+  }
 
   function onLike() {
     like.mutate(id, {
@@ -74,14 +88,24 @@ export default function ProfileCard({ profile, actions = true }) {
                 {liked ? 'Liked ♥' : 'Like'}
               </Button>
             )}
-            <Button
-              variant="outline"
-              className="w-full"
-              onClick={() => startCall({ id, displayName, avatarUrl }, 'AUDIO')}
-              disabled={callBusy}
-            >
-              📞 Audio call
-            </Button>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                className="flex-1"
+                onClick={onMessage}
+                loading={opening}
+              >
+                💬 Message
+              </Button>
+              <Button
+                variant="outline"
+                className="flex-1"
+                onClick={() => startCall({ id, displayName, avatarUrl }, 'AUDIO')}
+                disabled={callBusy}
+              >
+                📞 Call
+              </Button>
+            </div>
             <div className="flex gap-2">
               <Button
                 variant="outline"
