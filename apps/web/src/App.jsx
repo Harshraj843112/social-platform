@@ -9,6 +9,7 @@ import DiscoveryPage from './features/discovery/DiscoveryPage.jsx';
 import MatchesPage from './features/matches/MatchesPage.jsx';
 import ChatPage from './features/chat/ChatPage.jsx';
 import EarningsPage from './features/earnings/EarningsPage.jsx';
+import AdminPage from './features/admin/AdminPage.jsx';
 
 // Top-level routes. The marketing landing stays public at '/'; auth pages are
 // public; '/app' is gated behind a verified session.
@@ -71,6 +72,14 @@ export default function App() {
         element={
           <RequireAuth>
             <EarningsPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/admin"
+        element={
+          <RequireAuth>
+            <AdminPage />
           </RequireAuth>
         }
       />

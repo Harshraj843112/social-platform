@@ -60,6 +60,14 @@ export default function AppHome() {
             >
               Earnings
             </Link>
+            {user?.role === 'ADMIN' && (
+              <Link
+                to="/admin"
+                className="flex w-full items-center justify-center rounded-xl border border-primary px-4 py-2.5 text-sm font-medium text-primary transition-colors hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                Admin console
+              </Link>
+            )}
             <Button variant="outline" onClick={onLogout} className="w-full">
               Sign out
             </Button>

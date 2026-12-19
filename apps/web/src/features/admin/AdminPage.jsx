@@ -1,0 +1,418 @@
+import { useState } from 'react';
+import { Link, Navigate } from 'react-router-dom';
+import { useAuth } from '../../stores/auth.js';
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  EmptyState,
+  Spinner,
+} from '@social-platform/ui';
+import { showMoney } from '../wallet/queries.js';
+import {
+  useOverview,
+  useSettings,
+  useUpdateSetting,
+  useReports,
+  useResolveReport,
+  useUsers,
+  useSetUserStatus,
+  useAdminWithdrawals,
+  useDecideWithdrawal,
+} from './useAdmin.js';
+
+// Admin console. The page is only reachable by an ADMIN (guarded route + a link
+// shown only to admins), and every endpoint it calls is independently gated on
+// the server — this screen just mirrors that authority.
+
+const TABS = [
+  ['overview', 'Overview'],
+  ['settings', 'Settings'],
+  ['moderation', 'Moderation'],
+  ['users', 'Users'],
+  ['withdrawals', 'Withdrawals'],
+];
+
+const field =
+  'rounded-lg border border-gray-300 bg-surface px-3 py-2 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-primary';
+
+export default function AdminPage() {
+  const role = useAuth((s) => s.user?.role);
+  const [tab, setTab] = useState('overview');
+  // The server enforces admin on every endpoint; this just keeps non-admins off
+  // the screen entirely rather than showing them a wall of 403s.
+  if (role && role !== 'ADMIN') return <Navigate to="/app" replace />;
+  return (
+    <main className="min-h-screen bg-background px-4 py-8">
+      <div className="mx-auto w-full max-w-4xl space-y-6">
+        <header className="flex items-center justify-between">
+          <h1 className="text-2xl font-semibold text-ink">Admin console</h1>
+          <Link to="/app" className="text-sm text-primary hover:underline">
+            ← Back
+          </Link>
+        </header>
+
+        <nav className="flex flex-wrap gap-2" aria-label="Admin sections">
+          {TABS.map(([key, label]) => (
+            <Button
+              key={key}
+              size="sm"
+              variant={tab === key ? 'primary' : 'outline'}
+              onClick={() => setTab(key)}
+            >
+              {label}
+            </Button>
+          ))}
+        </nav>
+
+        {tab === 'overview' && <OverviewPanel />}
+        {tab === 'settings' && <SettingsPanel />}
+        {tab === 'moderation' && <ModerationPanel />}
+        {tab === 'users' && <UsersPanel />}
+        {tab === 'withdrawals' && <WithdrawalsPanel />}
+      </div>
+    </main>
+  );
+}
+
+function Loading() {
+  return (
+    <div className="grid place-items-center py-16">
+      <Spinner label="Loading" />
+    </div>
+  );
+}
+
+function LoadError({ error }) {
+  return (
+    <p role="alert" className="rounded-lg bg-error/10 px-3 py-2 text-sm text-error">
+      {error?.message || 'Could not load. Please try again.'}
+    </p>
+  );
+}
+
+function Tile({ label, value }) {
+  return (
+    <Card>
+      <CardContent className="p-4">
+        <div className="text-xs uppercase tracking-wide text-ink opacity-60">{label}</div>
+        <div className="mt-1 text-2xl font-bold text-ink">{value}</div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function OverviewPanel() {
+  const { data, isLoading, isError, error } = useOverview();
+  if (isLoading) return <Loading />;
+  if (isError) return <LoadError error={error} />;
+  const { users, calls, messages, reports } = data;
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Tile label="Users" value={users.total} />
+        <Tile label="Calls" value={calls.total} />
+        <Tile label="Settled calls" value={calls.settled} />
+        <Tile label="Open reports" value={reports.open} />
+        <Tile label="Gross call revenue" value={showMoney(calls.grossRevenueMinor)} />
+        <Tile label="Platform commission" value={showMoney(calls.platformCommissionMinor)} />
+        <Tile label="Messages" value={messages.total} />
+      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Users by role / status</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-wrap gap-2">
+          {Object.entries(users.byRole).map(([k, v]) => (
+            <Badge key={k} tone="neutral">{`${k}: ${v}`}</Badge>
+          ))}
+          {Object.entries(users.byStatus).map(([k, v]) => (
+            <Badge key={k} tone="primary">{`${k}: ${v}`}</Badge>
+          ))}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function SettingsPanel() {
+  const { data, isLoading, isError, error } = useSettings();
+  if (isLoading) return <Loading />;
+  if (isError) return <LoadError error={error} />;
+  return (
+    <div className="space-y-2">
+      {data.settings.map((s) => (
+        <SettingRow key={s.key} setting={s} />
+      ))}
+    </div>
+  );
+}
+
+function SettingRow({ setting }) {
+  const [value, setValue] = useState(String(setting.value));
+  const update = useUpdateSetting();
+  const dirty = String(setting.value) !== value;
+
+  function onSave() {
+    const next = Number(value);
+    if (!Number.isInteger(next) || next < 0) return;
+    update.mutate({ key: setting.key, value: next });
+  }
+
+  return (
+    <Card>
+      <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
+        <div className="min-w-0">
+          <div className="truncate font-medium text-ink">{setting.key}</div>
+          <div className="text-xs text-ink opacity-60">{setting.category}</div>
+        </div>
+        <div className="flex items-center gap-2">
+          <label className="sr-only" htmlFor={`set-${setting.key}`}>
+            {setting.key}
+          </label>
+          <input
+            id={`set-${setting.key}`}
+            type="number"
+            min="0"
+            step="1"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            className={`${field} w-32`}
+          />
+          <Button size="sm" onClick={onSave} loading={update.isPending} disabled={!dirty}>
+            Save
+          </Button>
+        </div>
+        {update.isError && (
+          <p role="alert" className="w-full text-sm text-error">
+            {update.error?.message || 'Could not save.'}
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function LoadMore({ query }) {
+  if (!query.hasNextPage) return null;
+  return (
+    <Button
+      variant="outline"
+      className="w-full"
+      onClick={() => query.fetchNextPage()}
+      loading={query.isFetchingNextPage}
+    >
+      Load more
+    </Button>
+  );
+}
+
+function ModerationPanel() {
+  const [status, setStatus] = useState('OPEN');
+  const query = useReports(status);
+  const resolve = useResolveReport();
+  const reports = query.data?.pages.flatMap((p) => p.reports) ?? [];
+
+  return (
+    <div className="space-y-3">
+      <div className="flex gap-2">
+        {['OPEN', 'RESOLVED', 'DISMISSED'].map((s) => (
+          <Button key={s} size="sm" variant={status === s ? 'primary' : 'outline'} onClick={() => setStatus(s)}>
+            {s}
+          </Button>
+        ))}
+      </div>
+      {query.isLoading ? (
+        <Loading />
+      ) : query.isError ? (
+        <LoadError error={query.error} />
+      ) : reports.length === 0 ? (
+        <EmptyState title="No reports" description="Nothing to review here." />
+      ) : (
+        reports.map((r) => (
+          <Card key={r.id}>
+            <CardContent className="space-y-2 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-medium text-ink">{r.reason}</span>
+                <Badge tone="neutral">{r.status}</Badge>
+              </div>
+              <p className="text-sm text-ink opacity-80">
+                {r.reported.displayName} reported by {r.reporter.displayName}
+              </p>
+              {r.detail && <p className="text-sm text-ink opacity-70">“{r.detail}”</p>}
+              {r.status === 'OPEN' && (
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <Button
+                    size="sm"
+                    onClick={() => resolve.mutate({ id: r.id, status: 'RESOLVED', suspendReported: true })}
+                    loading={resolve.isPending}
+                  >
+                    Resolve + suspend user
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => resolve.mutate({ id: r.id, status: 'RESOLVED' })}
+                    loading={resolve.isPending}
+                  >
+                    Resolve
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => resolve.mutate({ id: r.id, status: 'DISMISSED' })}
+                    loading={resolve.isPending}
+                  >
+                    Dismiss
+                  </Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        ))
+      )}
+      <LoadMore query={query} />
+    </div>
+  );
+}
+
+function UsersPanel() {
+  const [queryText, setQueryText] = useState('');
+  const [applied, setApplied] = useState({});
+  const query = useUsers(applied);
+  const setStatus = useSetUserStatus();
+  const users = query.data?.pages.flatMap((p) => p.users) ?? [];
+
+  return (
+    <div className="space-y-3">
+      <form
+        className="flex flex-wrap gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setApplied({ query: queryText.trim() || undefined });
+        }}
+      >
+        <input
+          className={`${field} flex-1`}
+          placeholder="Search name or email…"
+          value={queryText}
+          onChange={(e) => setQueryText(e.target.value)}
+          aria-label="Search users"
+        />
+        <Button type="submit" size="sm">
+          Search
+        </Button>
+      </form>
+      {query.isLoading ? (
+        <Loading />
+      ) : query.isError ? (
+        <LoadError error={query.error} />
+      ) : users.length === 0 ? (
+        <EmptyState title="No users" description="No one matches that search." />
+      ) : (
+        users.map((u) => (
+          <Card key={u.id}>
+            <CardContent className="flex flex-wrap items-center justify-between gap-2 p-4">
+              <div className="min-w-0">
+                <div className="truncate font-medium text-ink">
+                  {u.displayName}{' '}
+                  <Badge tone={u.status === 'ACTIVE' ? 'success' : 'error'}>{u.status}</Badge>
+                </div>
+                <div className="truncate text-xs text-ink opacity-60">
+                  {u.email} · {u.role} · {u.verificationStatus}
+                </div>
+              </div>
+              {u.status === 'ACTIVE' ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setStatus.mutate({ id: u.id, status: 'SUSPENDED' })}
+                  loading={setStatus.isPending}
+                >
+                  Suspend
+                </Button>
+              ) : u.status === 'SUSPENDED' ? (
+                <Button
+                  size="sm"
+                  onClick={() => setStatus.mutate({ id: u.id, status: 'ACTIVE' })}
+                  loading={setStatus.isPending}
+                >
+                  Reactivate
+                </Button>
+              ) : null}
+            </CardContent>
+          </Card>
+        ))
+      )}
+      <LoadMore query={query} />
+    </div>
+  );
+}
+
+const WITHDRAWAL_TONE = { PENDING: 'warning', PAID: 'success', REJECTED: 'error' };
+
+function WithdrawalsPanel() {
+  const [status, setStatus] = useState('PENDING');
+  const query = useAdminWithdrawals(status);
+  const decide = useDecideWithdrawal();
+  const withdrawals = query.data?.pages.flatMap((p) => p.withdrawals) ?? [];
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-2">
+        {['PENDING', 'PAID', 'REJECTED'].map((s) => (
+          <Button key={s} size="sm" variant={status === s ? 'primary' : 'outline'} onClick={() => setStatus(s)}>
+            {s}
+          </Button>
+        ))}
+      </div>
+      {query.isLoading ? (
+        <Loading />
+      ) : query.isError ? (
+        <LoadError error={query.error} />
+      ) : withdrawals.length === 0 ? (
+        <EmptyState title="No withdrawals" description="Nothing in this state." />
+      ) : (
+        withdrawals.map((w) => (
+          <Card key={w.id}>
+            <CardContent className="flex flex-wrap items-center justify-between gap-2 p-4">
+              <div className="min-w-0">
+                <div className="font-medium text-ink">
+                  {showMoney(w.amountMinor)}{' '}
+                  <Badge tone={WITHDRAWAL_TONE[w.status] ?? 'neutral'}>{w.status}</Badge>
+                </div>
+                <div className="truncate text-xs text-ink opacity-60">
+                  {w.host?.displayName ?? w.hostId}
+                  {w.note ? ` · “${w.note}”` : ''}
+                </div>
+              </div>
+              {w.status === 'PENDING' && (
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    onClick={() => decide.mutate({ id: w.id, approve: true })}
+                    loading={decide.isPending}
+                  >
+                    Approve
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => decide.mutate({ id: w.id, approve: false })}
+                    loading={decide.isPending}
+                  >
+                    Reject
+                  </Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        ))
+      )}
+      <LoadMore query={query} />
+    </div>
+  );
+}
