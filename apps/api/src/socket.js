@@ -1,0 +1,38 @@
+import { Server } from 'socket.io';
+import { verifyAccessToken } from './lib/tokens.js';
+import { env } from './lib/env.js';
+import { logger } from './lib/logger.js';
+import { setIo } from './lib/realtime.js';
+
+// Socket.IO signalling server. Attached to the same HTTP server as the REST API.
+// Auth mirrors requireAuth exactly: the client passes its access token in the
+// handshake (auth.token), we verify the HMAC + expiry (no DB), and the socket
+// joins a personal room `user:<id>` so the call controller can push events to a
+// specific participant. Call ACTIONS stay on REST (one authority); sockets are
+// server→client signalling only.
+export function setupSocket(server) {
+  const io = new Server(server, {
+    cors: { origin: env.CORS_ORIGIN, credentials: true },
+  });
+
+  io.use((socket, next) => {
+    const token = socket.handshake.auth?.token;
+    const payload = verifyAccessToken(token, process.env.ACCESS_TOKEN_SECRET);
+    if (!payload || !payload.id) {
+      next(new Error('UNAUTHENTICATED'));
+      return;
+    }
+    socket.data.userId = payload.id;
+    next();
+  });
+
+  io.on('connection', (socket) => {
+    const { userId } = socket.data;
+    socket.join(`user:${userId}`);
+    logger.info({ userId }, 'socket connected');
+    socket.on('disconnect', () => logger.info({ userId }, 'socket disconnected'));
+  });
+
+  setIo(io);
+  return io;
+}
