@@ -9,6 +9,7 @@ const TYPE_LABELS = {
   RECHARGE: 'Top-up',
   CALL_CHARGE: 'Call',
   CALL_REFUND: 'Refund',
+  CALL_EARNING: 'Call earning',
   GIFT_SENT: 'Gift sent',
   GIFT_RECEIVED: 'Gift received',
   PAYOUT: 'Payout',

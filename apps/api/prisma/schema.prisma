@@ -76,6 +76,8 @@ model User {
   blocksReceived Block[]      @relation("BlocksReceived")
   reportsMade    Report[]     @relation("ReportsMade")
   reportsAgainst Report[]     @relation("ReportsAgainst")
+  callsMade      Call[]       @relation("CallsMade")
+  callsReceived  Call[]       @relation("CallsReceived")
 
   @@index([createdAt])
 }
@@ -136,6 +138,7 @@ enum LedgerType {
   RECHARGE
   CALL_CHARGE
   CALL_REFUND
+  CALL_EARNING
   GIFT_SENT
   GIFT_RECEIVED
   PAYOUT
@@ -238,4 +241,87 @@ model Report {
 
   @@index([reportedId])
   @@index([status, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Phase 4 — Paid calling + billing
+// ---------------------------------------------------------------------------
+
+/// Audio or video. Price per minute is snapshotted per call (see Call), so an
+/// admin price change never alters a call already in progress.
+enum CallType {
+  AUDIO
+  VIDEO
+}
+
+/// Server-authoritative call lifecycle. Mirrors CALL_STATES in
+/// @social-platform/shared; the billing engine only ever advances a call along
+/// CALL_TRANSITIONS, and final money settlement happens exactly once at SETTLED.
+enum CallStatus {
+  CREATED
+  RINGING
+  ACCEPTED
+  CONNECTING
+  CONNECTED
+  FREE_TRIAL
+  AWAITING_PAID_CONSENT
+  PAID_ACTIVE
+  RECONNECTING
+  ENDED
+  FAILED
+  REJECTED
+  CANCELLED
+  TIMEOUT
+  SETTLED
+}
+
+/// A 1:1 paid call. The customer (caller) pays; the host (callee) earns. Pricing,
+/// commission and free-trial length are SNAPSHOTTED at creation so the amount a
+/// call can cost is fixed server-side for its whole life. Billing accrues only in
+/// PAID_ACTIVE segments (see CallSegment); the free trial and any unconnected
+/// time are never billed. `chargedMinor`/`billedSeconds` are the running totals
+/// the engine uses to charge on CUMULATIVE seconds (never per-tick sums).
+model Call {
+  id                  String     @id @default(cuid())
+  callerId            String
+  caller              User       @relation("CallsMade", fields: [callerId], references: [id])
+  calleeId            String
+  callee              User       @relation("CallsReceived", fields: [calleeId], references: [id])
+  type                CallType   @default(AUDIO)
+  status              CallStatus @default(CREATED)
+  pricePerMinuteMinor BigInt // snapshot of the host's per-minute price (minor units)
+  commissionPercent   Int // snapshot of the platform commission % at creation
+  freeTrialSeconds    Int // snapshot of the platform-funded free-trial length
+  billedSeconds       Int        @default(0) // cumulative paid seconds already charged
+  chargedMinor        BigInt     @default(0) // cumulative amount charged to the caller
+  currency            String     @default("INR")
+  livekitRoom         String? // media room name (mock token in dev)
+  consentAt           DateTime? // when the caller agreed to paid billing
+  connectedAt         DateTime? // first media connection
+  endedAt             DateTime?
+  endReason           String?
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
+
+  segments CallSegment[]
+
+  @@index([callerId, createdAt])
+  @@index([calleeId, createdAt])
+  @@index([status])
+}
+
+/// One interval a call spent in a given state. Billable seconds are computed from
+/// PAID_ACTIVE segments only (callMachine.billableSecondsFromSegments), so
+/// reconnects and non-paid phases are handled precisely and auditably. An open
+/// segment has endedAt = null until the engine closes it with a server snapshot.
+model CallSegment {
+  id        String     @id @default(cuid())
+  callId    String
+  call      Call       @relation(fields: [callId], references: [id], onDelete: Cascade)
+  state     CallStatus
+  startedAt DateTime   @default(now())
+  endedAt   DateTime?
+  createdAt DateTime   @default(now())
+
+  @@index([callId])
 }

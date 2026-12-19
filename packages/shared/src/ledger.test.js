@@ -30,6 +30,10 @@ describe('ledger type metadata', () => {
       bucket: LEDGER_BUCKETS.PURCHASED,
       sign: 1,
     });
+    assert.deepEqual(LEDGER_TYPE_META[LEDGER_TYPES.CALL_EARNING], {
+      bucket: LEDGER_BUCKETS.EARNINGS,
+      sign: 1,
+    });
     assert.deepEqual(LEDGER_TYPE_META[LEDGER_TYPES.GIFT_SENT], {
       bucket: LEDGER_BUCKETS.PURCHASED,
       sign: -1,
@@ -49,9 +53,10 @@ describe('ledger type metadata', () => {
     assert.deepEqual(LEDGER_TYPE_META[LEDGER_TYPES.ADJUSTMENT], { bucket: null, sign: 0 });
   });
 
-  it('covers all eight schema types', () => {
-    assert.equal(Object.keys(LEDGER_TYPE_META).length, 8);
-    assert.equal(Object.keys(LEDGER_TYPES).length, 8);
+  it('covers all nine schema types', () => {
+    // Nine since Phase 4 added CALL_EARNING (host's share of a paid call).
+    assert.equal(Object.keys(LEDGER_TYPE_META).length, 9);
+    assert.equal(Object.keys(LEDGER_TYPES).length, 9);
   });
 });
 
