@@ -81,6 +81,8 @@ model User {
   convosAsA      Conversation[] @relation("ConvoUserA")
   convosAsB      Conversation[] @relation("ConvoUserB")
   messagesSent   Message[]      @relation("MessagesSent")
+  withdrawals    Withdrawal[]   @relation("HostWithdrawals")
+  withdrawalsDecided Withdrawal[] @relation("WithdrawalDecider")
 
   @@index([createdAt])
 }
@@ -311,6 +313,44 @@ model Call {
   @@index([callerId, createdAt])
   @@index([calleeId, createdAt])
   @@index([status])
+}
+
+// ---------------------------------------------------------------------------
+// Phase 5 — Host earnings & withdrawals (payouts)
+// ---------------------------------------------------------------------------
+
+/// A withdrawal (payout) request lifecycle. Funds are RESERVED (debited from the
+/// host's EARNINGS bucket) the moment a request is created, so a host can never
+/// request more than their available balance or double-spend a pending payout. A
+/// rejection refunds the reserved amount with a compensating ledger entry.
+enum WithdrawalStatus {
+  PENDING
+  PAID
+  REJECTED
+}
+
+/// A host's request to cash out EARNINGS. amountMinor is the gross requested in
+/// minor units; it is debited at request time (PAYOUT ledger entry) and either
+/// marked PAID by an admin (mock payout reference in dev) or REJECTED and
+/// refunded. There is no cascade from User on purpose: a host with payout history
+/// is soft-deleted, never hard-deleted, preserving the money trail.
+model Withdrawal {
+  id              String           @id @default(cuid())
+  hostId          String
+  host            User             @relation("HostWithdrawals", fields: [hostId], references: [id])
+  amountMinor     BigInt
+  currency        String           @default("INR")
+  status          WithdrawalStatus @default(PENDING)
+  note            String? // host's optional note (e.g. payout method reference)
+  adminNote       String? // admin's decision note
+  decidedById     String?
+  decidedBy       User?            @relation("WithdrawalDecider", fields: [decidedById], references: [id])
+  decidedAt       DateTime?
+  payoutRef       String? // gateway/bank reference (mock in dev)
+  createdAt       DateTime         @default(now())
+
+  @@index([hostId, createdAt])
+  @@index([status, createdAt])
 }
 
 // ---------------------------------------------------------------------------
