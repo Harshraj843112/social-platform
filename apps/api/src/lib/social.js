@@ -1,5 +1,6 @@
 import { prisma } from './prisma.js';
 import { httpError } from '../middleware/error.js';
+import { assertActiveTarget, assertNotBlocked } from './userGuards.js';
 import {
   assertCanLike,
   isMutualMatch,
@@ -12,32 +13,8 @@ import {
 // Domain rules (no self-like/block/report, mutual-match derivation, block-both-
 // ways) come from @social-platform/shared so the web app mirrors them. Every
 // action is scoped to the acting user's id from the session; the target id is
-// validated against an ACTIVE user, and a block in EITHER direction stops a like.
-
-/** The target must exist and be ACTIVE, else 404 (never reveal more). */
-async function assertActiveTarget(targetId) {
-  const target = await prisma.user.findUnique({
-    where: { id: targetId },
-    select: { status: true },
-  });
-  if (!target || target.status !== 'ACTIVE') {
-    throw httpError(404, 'USER_NOT_FOUND', 'That user is not available.');
-  }
-}
-
-/** Refuse if either user has blocked the other. */
-async function assertNotBlocked(aId, bId) {
-  const block = await prisma.block.findFirst({
-    where: {
-      OR: [
-        { blockerId: aId, blockedId: bId },
-        { blockerId: bId, blockedId: aId },
-      ],
-    },
-    select: { id: true },
-  });
-  if (block) throw httpError(403, 'BLOCKED', 'You cannot interact with this user.');
-}
+// validated against an ACTIVE user (assertActiveTarget), and a block in EITHER
+// direction stops a like (assertNotBlocked) — both shared via lib/userGuards.js.
 
 /** Translate a shared-rule throw into a 400 (keeping the original as the cause). */
 function badRequest(code, error) {

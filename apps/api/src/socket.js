@@ -30,6 +30,19 @@ export function setupSocket(server) {
     const { userId } = socket.data;
     socket.join(`user:${userId}`);
     logger.info({ userId }, 'socket connected');
+
+    // Ephemeral typing indicator: relayed only, never stored. We forward the
+    // sender's own id (from the authenticated socket, never the client payload)
+    // so the recipient cannot be spoofed into thinking someone else is typing.
+    socket.on('chat:typing', (payload) => {
+      const toUserId = payload?.toUserId;
+      if (typeof toUserId !== 'string' || !toUserId) return;
+      io.to(`user:${toUserId}`).emit('chat:typing', {
+        conversationId: payload?.conversationId ?? null,
+        from: userId,
+      });
+    });
+
     socket.on('disconnect', () => logger.info({ userId }, 'socket disconnected'));
   });
 

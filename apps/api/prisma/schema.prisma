@@ -78,6 +78,9 @@ model User {
   reportsAgainst Report[]     @relation("ReportsAgainst")
   callsMade      Call[]       @relation("CallsMade")
   callsReceived  Call[]       @relation("CallsReceived")
+  convosAsA      Conversation[] @relation("ConvoUserA")
+  convosAsB      Conversation[] @relation("ConvoUserB")
+  messagesSent   Message[]      @relation("MessagesSent")
 
   @@index([createdAt])
 }
@@ -308,6 +311,48 @@ model Call {
   @@index([callerId, createdAt])
   @@index([calleeId, createdAt])
   @@index([status])
+}
+
+// ---------------------------------------------------------------------------
+// Phase 3 — 1:1 chat
+// ---------------------------------------------------------------------------
+
+/// A 1:1 conversation between two users. The pair is stored SORTED (userAId <
+/// userBId by string) so a conversation is unique per pair however it is opened,
+/// and a @@unique guarantees it. `lastMessageAt` powers the inbox ordering and is
+/// bumped inside the same transaction that writes a message. Blocks are enforced
+/// server-side at send time, not by deleting the conversation.
+model Conversation {
+  id            String    @id @default(cuid())
+  userAId       String // always the lexicographically smaller user id
+  userA         User      @relation("ConvoUserA", fields: [userAId], references: [id], onDelete: Cascade)
+  userBId       String
+  userB         User      @relation("ConvoUserB", fields: [userBId], references: [id], onDelete: Cascade)
+  lastMessageAt DateTime  @default(now())
+  createdAt     DateTime  @default(now())
+
+  messages Message[]
+
+  @@unique([userAId, userBId])
+  @@index([userAId, lastMessageAt])
+  @@index([userBId, lastMessageAt])
+}
+
+/// One chat message. `readAt` is null until the OTHER participant has read it, so
+/// a user's unread count in a conversation is the messages whose senderId is not
+/// them and whose readAt is null. Messages are not edited; a future delete is a
+/// soft action, so there is intentionally no updatedAt.
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         User         @relation("MessagesSent", fields: [senderId], references: [id], onDelete: Cascade)
+  body           String
+  readAt         DateTime?
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
 }
 
 /// One interval a call spent in a given state. Billable seconds are computed from
