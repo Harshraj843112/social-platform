@@ -14,6 +14,7 @@ import {
 } from '@social-platform/ui';
 import { api } from '../../lib/api.js';
 import { useAuth } from '../../stores/auth.js';
+import GoogleAuthButton from './GoogleAuthButton.jsx';
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -75,6 +76,16 @@ export default function LoginPage() {
                 Sign in
               </Button>
             </form>
+
+            <GoogleAuthButton
+              onSuccess={(data) => {
+                setSession(data);
+                navigate(redirectTo, { replace: true });
+              }}
+              onError={(err) =>
+                setServerError(err.message || 'Could not sign you in with Google.')
+              }
+            />
 
             <p className="mt-4 text-center text-sm text-slate-600">
               New here?{' '}

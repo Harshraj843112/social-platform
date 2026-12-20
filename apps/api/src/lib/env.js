@@ -21,6 +21,9 @@ const EnvSchema = z.object({
     .int()
     .positive()
     .default(2592000),
+  // Optional: Google OAuth client id for "Continue with Google". When unset,
+  // POST /auth/google returns 503 GOOGLE_NOT_CONFIGURED and the web button hides.
+  GOOGLE_CLIENT_ID: z.string().optional(),
 });
 
 const parsed = EnvSchema.safeParse(process.env);

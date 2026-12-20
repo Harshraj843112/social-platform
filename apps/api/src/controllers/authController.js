@@ -1,8 +1,9 @@
 import { prisma } from '../lib/prisma.js';
 import { env } from '../lib/env.js';
-import { signupSchema, loginSchema, refreshSchema } from '@social-platform/shared';
+import { signupSchema, loginSchema, refreshSchema, isAdult, ROLES } from '@social-platform/shared';
 import { hashPassword, verifyPassword } from '../lib/password.js';
 import { signAccessToken, newRefreshToken, hashToken } from '../lib/tokens.js';
+import { verifyGoogleIdToken } from '../lib/googleAuth.js';
 import { httpError } from '../middleware/error.js';
 import { parseBody } from '../lib/validate.js';
 
@@ -82,6 +83,75 @@ export async function login(req, res) {
   if (!ok) {
     throw httpError(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect.');
   }
+  if (user.status !== 'ACTIVE') {
+    throw httpError(403, 'ACCOUNT_DISABLED', 'This account is not active.');
+  }
+
+  const session = await issueSession(user, req);
+  res.json({ user: publicUser(user), ...session });
+}
+
+export async function googleSignIn(req, res) {
+  if (!env.GOOGLE_CLIENT_ID) {
+    throw httpError(503, 'GOOGLE_NOT_CONFIGURED', 'Google sign-in is not configured on this server.');
+  }
+  const idToken = typeof req.body?.idToken === 'string' ? req.body.idToken : null;
+  if (!idToken) throw httpError(400, 'MISSING_ID_TOKEN', 'A Google ID token is required.');
+
+  let googleUser;
+  try {
+    googleUser = await verifyGoogleIdToken(idToken, env.GOOGLE_CLIENT_ID);
+  } catch {
+    // Any verification failure is one opaque 401 — never reveal which check failed.
+    throw httpError(401, 'INVALID_GOOGLE_TOKEN', 'Could not verify your Google sign-in.');
+  }
+  if (!googleUser.email || !googleUser.email_verified) {
+    throw httpError(401, 'GOOGLE_EMAIL_UNVERIFIED', 'Your Google email could not be verified.');
+  }
+  const email = googleUser.email.toLowerCase();
+
+  // 1) Already linked by Google id.
+  let user = await prisma.user.findUnique({
+    where: { googleId: googleUser.sub },
+    include: { profile: true },
+  });
+
+  // 2) Otherwise link Google to an existing account with the same email.
+  if (!user) {
+    const byEmail = await prisma.user.findUnique({ where: { email }, include: { profile: true } });
+    if (byEmail) {
+      user = await prisma.user.update({
+        where: { id: byEmail.id },
+        data: { googleId: googleUser.sub },
+        include: { profile: true },
+      });
+    }
+  }
+
+  // 3) Otherwise create a new account — the 18+ age-gate still applies, so a
+  // date of birth is required for a first-time Google signup.
+  if (!user) {
+    const dateOfBirth = req.body?.dateOfBirth;
+    if (!dateOfBirth) {
+      throw httpError(400, 'DOB_REQUIRED', 'Please provide your date of birth to finish signing up.');
+    }
+    if (!isAdult(dateOfBirth)) {
+      throw httpError(403, 'AGE_RESTRICTED', 'You must be 18 or older to use this service.');
+    }
+    user = await prisma.user.create({
+      data: {
+        email,
+        googleId: googleUser.sub,
+        dateOfBirth: new Date(dateOfBirth),
+        displayName: googleUser.name?.slice(0, 80) || email.split('@')[0],
+        role: ROLES.CUSTOMER,
+        profile: { create: { languages: [], interests: [], avatarUrl: googleUser.picture ?? null } },
+        wallet: { create: {} },
+      },
+      include: { profile: true },
+    });
+  }
+
   if (user.status !== 'ACTIVE') {
     throw httpError(403, 'ACCOUNT_DISABLED', 'This account is not active.');
   }

@@ -15,6 +15,7 @@ import {
 } from '@social-platform/ui';
 import { api } from '../../lib/api.js';
 import { useAuth } from '../../stores/auth.js';
+import GoogleAuthButton from './GoogleAuthButton.jsx';
 
 const ROLE_OPTIONS = [
   { value: ROLES.CUSTOMER, title: 'Meet people', hint: 'Discover and talk' },
@@ -29,6 +30,7 @@ export default function SignupPage() {
   const {
     register,
     handleSubmit,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(signupSchema),
@@ -138,6 +140,23 @@ export default function SignupPage() {
                 Create account
               </Button>
             </form>
+
+            <GoogleAuthButton
+              getExtra={() => ({ dateOfBirth: getValues('dateOfBirth') })}
+              onSuccess={(data) => {
+                setSession(data);
+                navigate('/app', { replace: true });
+              }}
+              onError={(err) => {
+                // The server asks for a date of birth before it will create a brand-new
+                // Google account (the 18+ gate); point the person at the field.
+                if (err.code === 'DOB_REQUIRED') {
+                  setServerError('Please fill in your date of birth, then continue with Google.');
+                  return;
+                }
+                setServerError(err.message || 'Could not sign you up with Google.');
+              }}
+            />
 
             <p className="mt-4 text-center text-sm text-slate-600">
               Already have an account?{' '}
