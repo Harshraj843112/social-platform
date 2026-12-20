@@ -1,6 +1,7 @@
 import { z } from 'zod';
-import { reportSchema } from '@social-platform/shared';
+import { reportSchema, NOTIFICATION_TYPES } from '@social-platform/shared';
 import { parseBody } from '../lib/validate.js';
+import { safeNotify } from '../lib/notifications.js';
 import {
   likeUser,
   unlikeUser,
@@ -19,7 +20,23 @@ const targetSchema = z.object({ targetUserId: z.string().trim().min(1) });
 
 export async function postLike(req, res) {
   const { targetUserId } = parseBody(targetSchema, req.body);
-  res.status(201).json(await likeUser(req.user.id, targetUserId));
+  const result = await likeUser(req.user.id, targetUserId);
+  if (result.match) {
+    // Tell both sides it's a mutual match.
+    await safeNotify(targetUserId, {
+      type: NOTIFICATION_TYPES.NEW_MATCH,
+      title: "It's a match! 🎉",
+      body: 'You both liked each other. Say hello!',
+      data: { userId: req.user.id },
+    });
+    await safeNotify(req.user.id, {
+      type: NOTIFICATION_TYPES.NEW_MATCH,
+      title: "It's a match! 🎉",
+      body: 'You both liked each other. Say hello!',
+      data: { userId: targetUserId },
+    });
+  }
+  res.status(201).json(result);
 }
 
 export async function deleteLike(req, res) {

@@ -85,6 +85,7 @@ model User {
   withdrawalsDecided Withdrawal[] @relation("WithdrawalDecider")
   giftsSent      GiftTransaction[] @relation("GiftsSent")
   giftsReceived  GiftTransaction[] @relation("GiftsReceived")
+  notifications  Notification[]
 
   @@index([createdAt])
 }
@@ -315,6 +316,30 @@ model Call {
   @@index([callerId, createdAt])
   @@index([calleeId, createdAt])
   @@index([status])
+}
+
+// ---------------------------------------------------------------------------
+// Phase 5 — Notifications
+// ---------------------------------------------------------------------------
+
+/// An in-app notification for a user (bell). `type` is one of the shared
+/// NOTIFICATION_TYPES; `data` carries small render hints (ids, amounts) — never
+/// anything sensitive. `readAt` is null until the user opens the bell; the unread
+/// count is "my notifications where readAt is null". Delivered live over
+/// Socket.IO (notification:new) in addition to being persisted here.
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  body      String?
+  data      Json?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
 }
 
 // ---------------------------------------------------------------------------

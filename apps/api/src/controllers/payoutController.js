@@ -1,5 +1,7 @@
 import { z } from 'zod';
+import { NOTIFICATION_TYPES } from '@social-platform/shared';
 import { parseBody } from '../lib/validate.js';
+import { safeNotify } from '../lib/notifications.js';
 import * as payouts from '../lib/payouts.js';
 
 // Host earnings/withdrawals HTTP surface + the admin approval endpoints. The host
@@ -41,5 +43,14 @@ export async function adminListWithdrawals(req, res) {
 export async function adminDecideWithdrawal(req, res) {
   const { approve, note } = parseBody(decideSchema, req.body);
   const withdrawal = await payouts.decideWithdrawal(req.params.id, req.user.id, { approve, note });
+  await safeNotify(withdrawal.hostId, {
+    type: NOTIFICATION_TYPES.WITHDRAWAL_DECIDED,
+    title: withdrawal.status === 'PAID' ? 'Withdrawal approved' : 'Withdrawal rejected',
+    body:
+      withdrawal.status === 'PAID'
+        ? 'Your payout has been approved and marked paid.'
+        : `Your payout was rejected${note ? `: ${note}` : '.'}`,
+    data: { withdrawalId: withdrawal.id, status: withdrawal.status },
+  });
   res.json({ withdrawal });
 }

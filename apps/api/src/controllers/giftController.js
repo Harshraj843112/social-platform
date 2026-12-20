@@ -1,7 +1,8 @@
 import { z } from 'zod';
-import { GIFT_CATALOG } from '@social-platform/shared';
+import { GIFT_CATALOG, NOTIFICATION_TYPES } from '@social-platform/shared';
 import { parseBody } from '../lib/validate.js';
 import { emitToUser } from '../lib/realtime.js';
+import { safeNotify } from '../lib/notifications.js';
 import * as gifts from '../lib/gifts.js';
 
 // Virtual-gift HTTP surface. The sender is always req.user.id (never the body);
@@ -21,6 +22,12 @@ export async function postGift(req, res) {
   const { recipientId, giftCode } = parseBody(sendSchema, req.body);
   const { gift } = await gifts.sendGift(req.user.id, recipientId, giftCode);
   emitToUser(recipientId, 'gift:received', { gift, from: req.user.id });
+  await safeNotify(recipientId, {
+    type: NOTIFICATION_TYPES.GIFT_RECEIVED,
+    title: `You received a ${gift.giftName} 🎁`,
+    body: 'Open to see who sent it.',
+    data: { giftId: gift.id, giftCode: gift.giftCode, from: req.user.id },
+  });
   res.status(201).json({ gift });
 }
 
