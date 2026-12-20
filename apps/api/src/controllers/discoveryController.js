@@ -41,6 +41,7 @@ export async function getDiscovery(req, res) {
     interests: user.profile?.interests ?? [],
     avatarUrl: user.profile?.avatarUrl ?? null,
     verificationStatus: user.profile?.verificationStatus ?? 'UNVERIFIED',
+    lastSeenAt: user.lastSeenAt, // presence only; client derives the online dot
   }));
 
   res.json({ profiles, nextCursor });

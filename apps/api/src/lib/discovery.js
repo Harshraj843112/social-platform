@@ -1,5 +1,5 @@
 import { prisma } from './prisma.js';
-import { ageRangeToDobRange } from '@social-platform/shared';
+import { ageRangeToDobRange, DEFAULT_ONLINE_WINDOW_SECONDS } from '@social-platform/shared';
 
 // Discovery query layer (Phase 3, read-only). Builds a Prisma WHERE from a
 // validated filter and returns ACTIVE users other than the viewer, newest first,
@@ -13,13 +13,14 @@ import { ageRangeToDobRange } from '@social-platform/shared';
  * Users matching a validated discovery filter, excluding the viewer.
  * `filter` is the parsed discoveryFilterSchema shape (ages, optional gender/city/
  * languages/interests, limit, cursor). Returns { rows, nextCursor }; each row
- * carries its joined profile. `onlineOnly` is intentionally ignored for now —
- * there is no lastSeen/presence column in the schema yet, so honouring it would
- * require faking online status. TODO: apply it once a lastSeenAt column exists.
+ * carries its joined profile. `onlineOnly` filters to users seen within the
+ * shared online window (lastSeenAt recent), so a wide result set still pages in
+ * the database.
  */
 export async function findDiscoverableUsers(viewerId, filter) {
-  const { ageMin, ageMax, gender, languages, interests, city, limit, cursor } = filter;
+  const { ageMin, ageMax, gender, languages, interests, city, limit, cursor, onlineOnly } = filter;
   const { dobFrom, dobTo } = ageRangeToDobRange(ageMin, ageMax);
+  const onlineSince = new Date(Date.now() - DEFAULT_ONLINE_WINDOW_SECONDS * 1000);
 
   const profileWhere = {
     ...(gender ? { gender } : {}),
@@ -32,6 +33,7 @@ export async function findDiscoverableUsers(viewerId, filter) {
     status: 'ACTIVE',
     id: { not: viewerId },
     dateOfBirth: { gte: dobFrom, lte: dobTo },
+    ...(onlineOnly ? { lastSeenAt: { gte: onlineSince } } : {}),
     // Hide anyone blocked in EITHER direction — a block cuts visibility both ways.
     NOT: {
       OR: [
@@ -51,6 +53,7 @@ export async function findDiscoverableUsers(viewerId, filter) {
       id: true,
       displayName: true,
       dateOfBirth: true, // used only for publicAge in the controller; never returned
+      lastSeenAt: true, // presence only (online/last-seen); not sensitive
       createdAt: true,
       profile: {
         select: {

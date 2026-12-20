@@ -2,7 +2,7 @@ import { Server } from 'socket.io';
 import { verifyAccessToken } from './lib/tokens.js';
 import { env } from './lib/env.js';
 import { logger } from './lib/logger.js';
-import { setIo } from './lib/realtime.js';
+import { setIo, markOnline, markOffline } from './lib/realtime.js';
 
 // Socket.IO signalling server. Attached to the same HTTP server as the REST API.
 // Auth mirrors requireAuth exactly: the client passes its access token in the
@@ -29,6 +29,7 @@ export function setupSocket(server) {
   io.on('connection', (socket) => {
     const { userId } = socket.data;
     socket.join(`user:${userId}`);
+    markOnline(userId);
     logger.info({ userId }, 'socket connected');
 
     // Ephemeral typing indicator: relayed only, never stored. We forward the
@@ -43,7 +44,10 @@ export function setupSocket(server) {
       });
     });
 
-    socket.on('disconnect', () => logger.info({ userId }, 'socket disconnected'));
+    socket.on('disconnect', () => {
+      markOffline(userId);
+      logger.info({ userId }, 'socket disconnected');
+    });
   });
 
   setIo(io);

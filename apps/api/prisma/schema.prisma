@@ -58,10 +58,12 @@ model User {
   id           String     @id @default(cuid())
   email        String     @unique
   passwordHash String? // null for OAuth-only accounts (no local password)
+  googleId     String?    @unique // Google "sub" for accounts linked to Google sign-in
   role         Role       @default(CUSTOMER)
   status       UserStatus @default(ACTIVE)
   dateOfBirth  DateTime // drives the 18+ adult age-gate at signup
   displayName  String
+  lastSeenAt   DateTime? // last socket activity; drives the online/presence indicator
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
   deletedAt    DateTime? // set when status becomes DELETED; row kept for audit
@@ -88,6 +90,7 @@ model User {
   notifications  Notification[]
 
   @@index([createdAt])
+  @@index([lastSeenAt])
 }
 
 /// Public-facing profile. Deliberately holds only COARSE location (city) and no

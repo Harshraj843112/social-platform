@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { NOTIFICATION_TYPES } from '@social-platform/shared';
 import { parseBody } from '../lib/validate.js';
 import { httpError } from '../middleware/error.js';
 import { prisma } from '../lib/prisma.js';
@@ -9,6 +10,7 @@ import {
   startBillingLoop,
   stopBillingLoop,
 } from '../lib/realtime.js';
+import { safeNotify } from '../lib/notifications.js';
 import * as calls from '../lib/calls.js';
 
 // Paid-call endpoints. Every action first loads the call via calls.getCall, which
@@ -88,8 +90,18 @@ export async function postReject(req, res) {
 export async function postCancel(req, res) {
   const call = await calls.getCall(req.params.id, req.user.id);
   requireRole(call, req.user.id, 'caller');
+  // "Missed" = the caller gave up while it was still ringing (callee never accepted).
+  const wasRinging = call.status === 'CREATED' || call.status === 'RINGING';
   const updated = await calls.cancelCall(call.id);
   emitToUser(updated.calleeId, 'call:cancelled', { callId: updated.id });
+  if (wasRinging) {
+    await safeNotify(updated.calleeId, {
+      type: NOTIFICATION_TYPES.MISSED_CALL,
+      title: 'Missed call',
+      body: 'You missed an incoming call.',
+      data: { callId: updated.id, type: updated.type },
+    });
+  }
   res.json({ call: toJsonCall(updated) });
 }
 
