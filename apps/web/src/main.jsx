@@ -16,3 +16,13 @@ createRoot(document.getElementById('root')).render(
     </QueryClientProvider>
   </StrictMode>,
 );
+
+// Register the PWA service worker in production only (the dev server serves
+// modules unbundled, where a shell cache would get in the way).
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      // Offline support is a progressive enhancement — the app works without it.
+    });
+  });
+}

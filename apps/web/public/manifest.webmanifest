@@ -1,0 +1,17 @@
+{
+  "name": "Social Platform",
+  "short_name": "Social",
+  "description": "Discover people and have real, consent-based paid conversations.",
+  "lang": "en",
+  "start_url": "/app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f0e17",
+  "theme_color": "#5b43d6",
+  "categories": ["social", "lifestyle"],
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

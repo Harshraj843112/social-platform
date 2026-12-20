@@ -13,7 +13,9 @@
   --color-error: #dc2626;
 }
 
+:root { color-scheme: light; }
 .dark {
+  color-scheme: dark;
   --color-background: #0f0e17;
   --color-surface: #1a1826;
   --color-ink: #f6f4fc;
@@ -24,4 +26,10 @@ body {
   background: var(--color-background);
   color: var(--color-ink);
   font-family: Inter, system-ui, sans-serif;
+}
+
+/* Hindi: render in Noto Sans Devanagari (loaded in index.html), applied when
+   the prefs store adds .lang-hi to <html>. */
+html.lang-hi body {
+  font-family: 'Noto Sans Devanagari', Inter, system-ui, sans-serif;
 }

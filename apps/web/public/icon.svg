@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Social Platform">
+  <!-- Full-bleed background so the icon also works as a maskable icon. -->
+  <rect width="512" height="512" fill="#5b43d6" />
+  <!-- A speech bubble with a small second bubble: conversation. -->
+  <path
+    fill="#ffffff"
+    d="M150 140h170a54 54 0 0 1 54 54v92a54 54 0 0 1-54 54h-96l-58 46v-46h-16a54 54 0 0 1-54-54v-92a54 54 0 0 1 54-54z"
+  />
+  <circle cx="200" cy="240" r="16" fill="#5b43d6" />
+  <circle cx="256" cy="240" r="16" fill="#5b43d6" />
+  <circle cx="312" cy="240" r="16" fill="#5b43d6" />
+</svg>
