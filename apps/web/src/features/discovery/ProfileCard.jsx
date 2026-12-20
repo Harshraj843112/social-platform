@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar, Badge, Button, Card, CardContent } from '@social-platform/ui';
+import { isOnline } from '@social-platform/shared';
 import { api } from '../../lib/api.js';
 import { useLike, useBlock } from './useSocial.js';
 import { useCallStore } from '../calls/callStore.js';
@@ -12,8 +13,9 @@ import ReportDialog from './ReportDialog.jsx';
 // default) it carries Like / Block / Report controls; the matches page renders
 // it with actions={false} for a plain display.
 export default function ProfileCard({ profile, actions = true }) {
-  const { id, displayName, age, city, gender, languages, interests, avatarUrl, verificationStatus } =
+  const { id, displayName, age, city, gender, languages, interests, avatarUrl, verificationStatus, lastSeenAt } =
     profile;
+  const online = isOnline(lastSeenAt);
   const tags = [...(languages ?? []), ...(interests ?? [])].slice(0, 4);
   const subtitle = [gender, city].filter(Boolean).join(' · ');
 
@@ -57,7 +59,16 @@ export default function ProfileCard({ profile, actions = true }) {
   return (
     <Card className="h-full">
       <CardContent className="flex h-full flex-col items-center gap-3 p-4 text-center">
-        <Avatar src={avatarUrl} name={displayName} size={72} />
+        <div className="relative">
+          <Avatar src={avatarUrl} name={displayName} size={72} />
+          {online && (
+            <span
+              className="absolute bottom-0.5 right-0.5 h-3.5 w-3.5 rounded-full border-2 border-surface bg-success"
+              title="Online now"
+              aria-label="Online now"
+            />
+          )}
+        </div>
         <div className="min-w-0">
           <div className="flex items-center justify-center gap-1.5">
             <span className="truncate font-semibold text-ink">{displayName}</span>
