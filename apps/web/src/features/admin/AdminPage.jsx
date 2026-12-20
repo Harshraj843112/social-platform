@@ -14,6 +14,7 @@ import {
 import { showMoney } from '../wallet/queries.js';
 import {
   useOverview,
+  useAnalytics,
   useSettings,
   useUpdateSetting,
   useReports,
@@ -30,6 +31,7 @@ import {
 
 const TABS = [
   ['overview', 'Overview'],
+  ['analytics', 'Analytics'],
   ['settings', 'Settings'],
   ['moderation', 'Moderation'],
   ['users', 'Users'],
@@ -69,6 +71,7 @@ export default function AdminPage() {
         </nav>
 
         {tab === 'overview' && <OverviewPanel />}
+        {tab === 'analytics' && <AnalyticsPanel />}
         {tab === 'settings' && <SettingsPanel />}
         {tab === 'moderation' && <ModerationPanel />}
         {tab === 'users' && <UsersPanel />}
@@ -134,6 +137,109 @@ function OverviewPanel() {
           ))}
         </CardContent>
       </Card>
+    </div>
+  );
+}
+
+function shortDay(iso) {
+  const d = new Date(iso);
+  return `${d.getDate()}/${d.getMonth() + 1}`;
+}
+
+// A dependency-free mini bar chart: each bar's height is a % of the window max.
+function Bars({ title, data, valueKey, format }) {
+  const max = Math.max(1, ...data.map((d) => d[valueKey]));
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        {data.length === 0 ? (
+          <p className="text-sm text-ink opacity-60">No data in this window.</p>
+        ) : (
+          <div className="flex h-28 items-end gap-1 overflow-x-auto">
+            {data.map((d) => (
+              <div
+                key={d.day}
+                className="flex min-w-2 flex-1 flex-col justify-end"
+                title={`${shortDay(d.day)}: ${format ? format(d[valueKey]) : d[valueKey]}`}
+              >
+                <div
+                  className="w-full rounded-t bg-primary"
+                  style={{ height: `${Math.round((d[valueKey] / max) * 100)}%` }}
+                />
+              </div>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function AnalyticsPanel() {
+  const [days, setDays] = useState(30);
+  const { data, isLoading, isError, error } = useAnalytics(days);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex gap-2">
+        {[7, 30, 90].map((d) => (
+          <Button
+            key={d}
+            size="sm"
+            variant={days === d ? 'primary' : 'outline'}
+            onClick={() => setDays(d)}
+          >
+            {d}d
+          </Button>
+        ))}
+      </div>
+
+      {isLoading ? (
+        <Loading />
+      ) : isError ? (
+        <LoadError error={error} />
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <Tile label="Calls (window)" value={data.callStats.total} />
+            <Tile label="Settled" value={data.callStats.settled} />
+            <Tile label="Avg billed secs" value={data.callStats.avgBilledSeconds} />
+            <Tile label="Gifts sent" value={data.giftStats.count} />
+            <Tile label="Gift revenue" value={showMoney(data.giftStats.grossMinor)} />
+          </div>
+          <Bars title="New signups / day" data={data.signupsByDay} valueKey="count" />
+          <Bars
+            title="Call revenue / day"
+            data={data.revenueByDay}
+            valueKey="grossMinor"
+            format={showMoney}
+          />
+          <Card>
+            <CardHeader>
+              <CardTitle>Top earners (window)</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {data.topHosts.length === 0 ? (
+                <p className="text-sm text-ink opacity-60">No earnings in this window.</p>
+              ) : (
+                <ul className="space-y-2">
+                  {data.topHosts.map((h, i) => (
+                    <li key={h.userId} className="flex items-center justify-between text-sm">
+                      <span className="text-ink">
+                        {i + 1}. {h.displayName}
+                      </span>
+                      <span className="font-medium text-ink">{showMoney(h.earnedMinor)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        </>
+      )}
     </div>
   );
 }

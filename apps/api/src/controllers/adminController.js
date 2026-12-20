@@ -4,6 +4,7 @@ import { listSettings, updateSetting } from '../lib/adminSettings.js';
 import { listReports, resolveReport } from '../lib/adminModeration.js';
 import { listUsers, setUserStatus } from '../lib/adminUsers.js';
 import { overview } from '../lib/adminStats.js';
+import { analytics } from '../lib/adminAnalytics.js';
 
 // Admin console endpoints. Every route is mounted behind requireAuth +
 // requireRole('ADMIN') (see routes/admin.js), so these handlers assume an
@@ -69,4 +70,8 @@ export async function patchUserStatus(req, res) {
 
 export async function getOverview(req, res) {
   res.json(await overview());
+}
+
+export async function getAnalytics(req, res) {
+  res.json(await analytics({ days: req.query.days }));
 }

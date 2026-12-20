@@ -7,6 +7,7 @@ import { api } from '../../lib/api.js';
 
 export const adminKeys = {
   overview: () => ['admin', 'overview'],
+  analytics: (days) => ['admin', 'analytics', days],
   settings: () => ['admin', 'settings'],
   reports: (status) => ['admin', 'reports', status ?? 'OPEN'],
   users: (filters) => ['admin', 'users', filters],
@@ -20,6 +21,13 @@ const qs = (params) => {
 
 export function useOverview() {
   return useQuery({ queryKey: adminKeys.overview(), queryFn: () => api.get('/admin/overview') });
+}
+
+export function useAnalytics(days = 30) {
+  return useQuery({
+    queryKey: adminKeys.analytics(days),
+    queryFn: () => api.get(`/admin/analytics?days=${days}`),
+  });
 }
 
 export function useSettings() {

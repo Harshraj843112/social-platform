@@ -8,6 +8,7 @@ import {
   getUsers,
   patchUserStatus,
   getOverview,
+  getAnalytics,
 } from '../controllers/adminController.js';
 
 // Every admin route is gated by requireAuth + requireRole('ADMIN'): the sidebar
@@ -17,6 +18,7 @@ export const adminRouter = Router();
 adminRouter.use(requireAuth, requireRole('ADMIN'));
 
 adminRouter.get('/overview', getOverview);
+adminRouter.get('/analytics', getAnalytics);
 adminRouter.get('/settings', getSettingsList);
 adminRouter.patch('/settings', patchSetting);
 adminRouter.get('/reports', getReports);
