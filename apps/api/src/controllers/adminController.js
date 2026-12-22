@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { parseBody } from '../lib/validate.js';
 import { listSettings, updateSetting } from '../lib/adminSettings.js';
-import { listReports, resolveReport } from '../lib/adminModeration.js';
+import { listReports, resolveReport, reportStats } from '../lib/adminModeration.js';
 import { listUsers, setUserStatus } from '../lib/adminUsers.js';
 import { overview } from '../lib/adminStats.js';
 import { analytics } from '../lib/adminAnalytics.js';
@@ -36,10 +36,15 @@ export async function patchSetting(req, res) {
   res.json(await updateSetting(key, value));
 }
 
+export async function getReportStats(req, res) {
+  res.json(await reportStats());
+}
+
 export async function getReports(req, res) {
   res.json(
     await listReports({
       status: str(req.query.status),
+      reason: str(req.query.reason),
       cursor: str(req.query.cursor),
       limit: req.query.limit,
     }),

@@ -9,7 +9,8 @@ export const adminKeys = {
   overview: () => ['admin', 'overview'],
   analytics: (days) => ['admin', 'analytics', days],
   settings: () => ['admin', 'settings'],
-  reports: (status) => ['admin', 'reports', status ?? 'OPEN'],
+  reports: (status, reason) => ['admin', 'reports', status ?? 'OPEN', reason ?? 'ALL'],
+  reportStats: () => ['admin', 'reports', 'stats'],
   users: (filters) => ['admin', 'users', filters],
   withdrawals: (status) => ['admin', 'withdrawals', status ?? 'ALL'],
 };
@@ -42,13 +43,18 @@ export function useUpdateSetting() {
   });
 }
 
-export function useReports(status = 'OPEN') {
+export function useReports(status = 'OPEN', reason) {
   return useInfiniteQuery({
-    queryKey: adminKeys.reports(status),
-    queryFn: ({ pageParam }) => api.get(`/admin/reports${qs({ status, cursor: pageParam })}`),
+    queryKey: adminKeys.reports(status, reason),
+    queryFn: ({ pageParam }) =>
+      api.get(`/admin/reports${qs({ status, reason, cursor: pageParam })}`),
     initialPageParam: null,
     getNextPageParam: (last) => last?.nextCursor ?? undefined,
   });
+}
+
+export function useReportStats() {
+  return useQuery({ queryKey: adminKeys.reportStats(), queryFn: () => api.get('/admin/reports/stats') });
 }
 
 export function useResolveReport() {

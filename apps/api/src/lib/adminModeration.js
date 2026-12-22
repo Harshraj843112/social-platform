@@ -22,16 +22,49 @@ function toSummary(user) {
 }
 
 /**
- * Abuse reports, newest first, keyset-paginated by (createdAt, id). Filters by
- * status (default OPEN). Admins see every report regardless of who filed it.
+ * Report counts for the triage dashboard — computed in the database (groupBy),
+ * never by loading rows. Returns a count per status (every known status present,
+ * zero-filled) and the most common reasons among OPEN reports, so an admin sees
+ * the shape of the queue at a glance.
  */
-export async function listReports({ status = 'OPEN', cursor, limit } = {}) {
+export async function reportStats() {
+  const [byStatus, byReason] = await Promise.all([
+    prisma.report.groupBy({ by: ['status'], _count: { _all: true } }),
+    prisma.report.groupBy({
+      by: ['reason'],
+      where: { status: 'OPEN' },
+      _count: { _all: true },
+      orderBy: { _count: { reason: 'desc' } },
+      take: 10,
+    }),
+  ]);
+
+  const statusCounts = Object.fromEntries(REPORT_STATUSES.map((s) => [s, 0]));
+  let total = 0;
+  for (const row of byStatus) {
+    statusCounts[row.status] = row._count._all; // tolerates any unexpected status value too
+    total += row._count._all;
+  }
+  const topReasons = byReason.map((r) => ({ reason: r.reason, count: r._count._all }));
+  return { total, statusCounts, open: statusCounts.OPEN ?? 0, topReasons };
+}
+
+/**
+ * Abuse reports, newest first, keyset-paginated by (createdAt, id). Filters by
+ * status (default OPEN) and optionally by reason. Admins see every report
+ * regardless of who filed it.
+ */
+export async function listReports({ status = 'OPEN', reason, cursor, limit } = {}) {
   if (status && !REPORT_STATUSES.includes(status)) {
     throw httpError(400, 'INVALID_STATUS', `status must be one of ${REPORT_STATUSES.join(', ')}.`);
   }
+  const where = {
+    ...(status ? { status } : {}),
+    ...(reason ? { reason } : {}),
+  };
   const take = clampLimit(limit);
   const rows = await prisma.report.findMany({
-    where: status ? { status } : undefined,
+    where: Object.keys(where).length ? where : undefined,
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: take + 1,
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),

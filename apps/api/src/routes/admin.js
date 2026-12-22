@@ -4,6 +4,7 @@ import {
   getSettingsList,
   patchSetting,
   getReports,
+  getReportStats,
   postResolveReport,
   getUsers,
   patchUserStatus,
@@ -21,6 +22,7 @@ adminRouter.get('/overview', getOverview);
 adminRouter.get('/analytics', getAnalytics);
 adminRouter.get('/settings', getSettingsList);
 adminRouter.patch('/settings', patchSetting);
+adminRouter.get('/reports/stats', getReportStats);
 adminRouter.get('/reports', getReports);
 adminRouter.post('/reports/:id/resolve', postResolveReport);
 adminRouter.get('/users', getUsers);

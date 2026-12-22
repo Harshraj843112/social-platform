@@ -18,6 +18,7 @@ import {
   useSettings,
   useUpdateSetting,
   useReports,
+  useReportStats,
   useResolveReport,
   useUsers,
   useSetUserStatus,
@@ -316,21 +317,78 @@ function LoadMore({ query }) {
   );
 }
 
+function reportDate(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
 function ModerationPanel() {
   const [status, setStatus] = useState('OPEN');
-  const query = useReports(status);
+  const [reason, setReason] = useState(null); // null = all reasons
+  const stats = useReportStats();
+  const query = useReports(status, reason ?? undefined);
   const resolve = useResolveReport();
   const reports = query.data?.pages.flatMap((p) => p.reports) ?? [];
+  // Which row is being acted on, so only its buttons spin (not every open card).
+  const pendingId = resolve.isPending ? resolve.variables?.id : null;
 
   return (
-    <div className="space-y-3">
-      <div className="flex gap-2">
+    <div className="space-y-4">
+      {/* Queue breakdown, computed in the DB. */}
+      {stats.isSuccess && (
+        <Card>
+          <CardContent className="space-y-3 p-4">
+            <div className="flex flex-wrap gap-2">
+              {['OPEN', 'RESOLVED', 'DISMISSED'].map((s) => (
+                <Badge key={s} tone={s === 'OPEN' ? 'warning' : 'neutral'}>
+                  {s}: {stats.data.statusCounts?.[s] ?? 0}
+                </Badge>
+              ))}
+            </div>
+            {stats.data.topReasons?.length > 0 && (
+              <div className="space-y-1">
+                <p className="text-xs font-medium uppercase tracking-wide text-ink opacity-60">
+                  Top open reasons
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {stats.data.topReasons.map((t) => (
+                    <button
+                      key={t.reason}
+                      type="button"
+                      onClick={() => {
+                        setStatus('OPEN');
+                        setReason(reason === t.reason ? null : t.reason);
+                      }}
+                      className={`rounded-full border px-2.5 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                        reason === t.reason
+                          ? 'border-primary bg-primary text-white'
+                          : 'border-primary/30 text-ink hover:bg-primary/5'
+                      }`}
+                      aria-pressed={reason === t.reason}
+                    >
+                      {t.reason} · {t.count}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      <div className="flex flex-wrap items-center gap-2">
         {['OPEN', 'RESOLVED', 'DISMISSED'].map((s) => (
           <Button key={s} size="sm" variant={status === s ? 'primary' : 'outline'} onClick={() => setStatus(s)}>
             {s}
           </Button>
         ))}
+        {reason && (
+          <Button size="sm" variant="ghost" onClick={() => setReason(null)}>
+            Reason: {reason} ✕
+          </Button>
+        )}
       </div>
+
       {query.isLoading ? (
         <Loading />
       ) : query.isError ? (
@@ -338,47 +396,54 @@ function ModerationPanel() {
       ) : reports.length === 0 ? (
         <EmptyState title="No reports" description="Nothing to review here." />
       ) : (
-        reports.map((r) => (
-          <Card key={r.id}>
-            <CardContent className="space-y-2 p-4">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-medium text-ink">{r.reason}</span>
-                <Badge tone="neutral">{r.status}</Badge>
-              </div>
-              <p className="text-sm text-ink opacity-80">
-                {r.reported.displayName} reported by {r.reporter.displayName}
-              </p>
-              {r.detail && <p className="text-sm text-ink opacity-70">“{r.detail}”</p>}
-              {r.status === 'OPEN' && (
-                <div className="flex flex-wrap gap-2 pt-1">
-                  <Button
-                    size="sm"
-                    onClick={() => resolve.mutate({ id: r.id, status: 'RESOLVED', suspendReported: true })}
-                    loading={resolve.isPending}
-                  >
-                    Resolve + suspend user
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => resolve.mutate({ id: r.id, status: 'RESOLVED' })}
-                    loading={resolve.isPending}
-                  >
-                    Resolve
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => resolve.mutate({ id: r.id, status: 'DISMISSED' })}
-                    loading={resolve.isPending}
-                  >
-                    Dismiss
-                  </Button>
+        reports.map((r) => {
+          const busy = pendingId === r.id;
+          return (
+            <Card key={r.id}>
+              <CardContent className="space-y-2 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium text-ink">{r.reason}</span>
+                  <Badge tone={r.status === 'OPEN' ? 'warning' : 'neutral'}>{r.status}</Badge>
                 </div>
-              )}
-            </CardContent>
-          </Card>
-        ))
+                <p className="text-sm text-ink opacity-80">
+                  {r.reported.displayName} reported by {r.reporter.displayName}
+                </p>
+                {r.detail && <p className="text-sm text-ink opacity-70">“{r.detail}”</p>}
+                <p className="text-xs text-ink opacity-50">{reportDate(r.createdAt)}</p>
+                {r.status === 'OPEN' && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <Button
+                      size="sm"
+                      onClick={() => resolve.mutate({ id: r.id, status: 'RESOLVED', suspendReported: true })}
+                      loading={busy}
+                      disabled={resolve.isPending && !busy}
+                    >
+                      Resolve + suspend user
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => resolve.mutate({ id: r.id, status: 'RESOLVED' })}
+                      loading={busy}
+                      disabled={resolve.isPending && !busy}
+                    >
+                      Resolve
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => resolve.mutate({ id: r.id, status: 'DISMISSED' })}
+                      loading={busy}
+                      disabled={resolve.isPending && !busy}
+                    >
+                      Dismiss
+                    </Button>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          );
+        })
       )}
       <LoadMore query={query} />
     </div>
