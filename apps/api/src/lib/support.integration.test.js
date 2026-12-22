@@ -88,6 +88,54 @@ test('an admin reply sets the reply and status, and exposes only public owner in
   assert.deepEqual(Object.keys(row.user).sort(), ['displayName', 'id']); // no email/DOB leaked
 });
 
+test('admin sees every user\'s tickets, each with only public owner fields', { skip }, async () => {
+  const userA = await mkUser();
+  const userB = await mkUser();
+  const tA = await createTicket(userA.id, {
+    subject: 'A issue subject',
+    message: 'User A cannot do the thing.',
+  });
+  const tB = await createTicket(userB.id, {
+    subject: 'B issue subject',
+    message: 'User B cannot do the other thing.',
+  });
+
+  // Each user sees only their own ticket (IDOR both ways).
+  const aList = await listMyTickets(userA.id, {});
+  assert.ok(aList.tickets.some((t) => t.id === tA.id));
+  assert.ok(!aList.tickets.some((t) => t.id === tB.id));
+  const bList = await listMyTickets(userB.id, {});
+  assert.ok(bList.tickets.some((t) => t.id === tB.id));
+  assert.ok(!bList.tickets.some((t) => t.id === tA.id));
+
+  // Admin sees both, and every owner block carries only {id, displayName}.
+  const all = await listAllTickets({});
+  const rowA = all.tickets.find((t) => t.id === tA.id);
+  const rowB = all.tickets.find((t) => t.id === tB.id);
+  assert.ok(rowA && rowB, 'admin sees both tickets');
+  for (const row of [rowA, rowB]) {
+    assert.deepEqual(Object.keys(row.user).sort(), ['displayName', 'id']);
+    assert.equal(row.user.email, undefined); // no private field leaks
+  }
+});
+
+test('an admin status filter only returns matching tickets', { skip }, async () => {
+  const owner = await mkUser();
+  const open = await createTicket(owner.id, {
+    subject: 'Still open subject',
+    message: 'This one stays open.',
+  });
+  const toResolve = await createTicket(owner.id, {
+    subject: 'Resolve me subject',
+    message: 'Please resolve this one.',
+  });
+  await replyToTicket(toResolve.id, { reply: 'Done.', status: 'RESOLVED' });
+
+  const resolved = await listAllTickets({ status: 'RESOLVED' });
+  assert.ok(resolved.tickets.some((t) => t.id === toResolve.id));
+  assert.ok(!resolved.tickets.some((t) => t.id === open.id)); // the OPEN one is filtered out
+});
+
 test('replying to a missing ticket is a 404', { skip }, async () => {
   await assert.rejects(
     () => replyToTicket('nonexistent-id', { reply: 'hello' }),

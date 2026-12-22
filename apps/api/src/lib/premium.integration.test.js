@@ -110,3 +110,29 @@ test('an unaffordable purchase is refused and nothing is charged', { skip }, asy
   const status = await getPremiumStatus(user.id);
   assert.equal(status.active, false);
 });
+
+test('an unaffordable purchase leaves no ledger entry and no purchase row', { skip }, async () => {
+  const { priceMinor } = await getPremiumStatus((await mkUser()).id);
+  const user = await mkUser(priceMinor - 1); // one coin short
+  await assert.rejects(
+    () => purchasePremium({ userId: user.id, idempotencyKey: `short-${user.id}` }),
+    (err) => err.code === 'INSUFFICIENT_BALANCE',
+  );
+  // The whole thing is one transaction, so a refusal must roll back completely.
+  assert.equal(await purchasedOf(user.id), priceMinor - 1); // balance untouched
+  assert.equal(await prisma.premiumPurchase.count({ where: { userId: user.id } }), 0);
+  assert.equal(await prisma.ledgerEntry.count({ where: { userId: user.id } }), 0);
+});
+
+test('a replayed key yields exactly one purchase row and one ledger debit', { skip }, async () => {
+  const { priceMinor } = await getPremiumStatus((await mkUser()).id);
+  const user = await mkUser(priceMinor * 3);
+  const key = `once-${user.id}`;
+
+  await purchasePremium({ userId: user.id, idempotencyKey: key });
+  await purchasePremium({ userId: user.id, idempotencyKey: key }); // replay
+
+  assert.equal(await purchasedOf(user.id), priceMinor * 3 - priceMinor); // charged once
+  assert.equal(await prisma.premiumPurchase.count({ where: { userId: user.id } }), 1);
+  assert.equal(await prisma.ledgerEntry.count({ where: { idempotencyKey: key } }), 1);
+});

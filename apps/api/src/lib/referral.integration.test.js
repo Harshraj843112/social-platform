@@ -6,6 +6,7 @@ import {
   getOrCreateReferralCode,
   getReferralSummary,
   applyReferral,
+  safeApplyReferral,
 } from './referral.js';
 
 // Live money tests for the referral programme. They prove: a code is minted once
@@ -97,6 +98,39 @@ test('a user cannot be referred twice (no double credit)', { skip }, async () =>
   assert.equal(second.applied, false);
   assert.equal(second.reason, 'ALREADY_REFERRED');
   assert.equal(await promoOf(referred.id), promoAfterFirst); // unchanged
+});
+
+test('two concurrent applies of the same code credit the referrer exactly once', { skip }, async () => {
+  const referrer = await mkUser();
+  const referred = await mkUser();
+  const code = await getOrCreateReferralCode(referrer.id);
+
+  const before = { referrer: await promoOf(referrer.id), referred: await promoOf(referred.id) };
+
+  // Race two applies for the SAME (code, referredUser). The FOR UPDATE lock
+  // serialises them; the loser must see the committed row (ALREADY_REFERRED) or
+  // fail safely — never a second credit.
+  const [r1, r2] = await Promise.all([
+    safeApplyReferral({ code, referredUserId: referred.id }),
+    safeApplyReferral({ code, referredUserId: referred.id }),
+  ]);
+
+  const applied = [r1, r2].filter((r) => r.applied);
+  assert.equal(applied.length, 1, 'exactly one apply should win the race');
+
+  const rows = await prisma.referral.count({ where: { referredUserId: referred.id } });
+  assert.equal(rows, 1, 'exactly one Referral row');
+
+  const winner = applied[0];
+  // Each wallet credited by exactly ONE bonus, not two.
+  assert.equal(await promoOf(referrer.id), before.referrer + winner.referrerBonusMinor);
+  assert.equal(await promoOf(referred.id), before.referred + winner.referredBonusMinor);
+
+  // Exactly one PROMO credit landed for each side (no duplicate ledger write).
+  const referrerCredits = await prisma.ledgerEntry.count({
+    where: { userId: referrer.id, refType: 'referral' },
+  });
+  assert.equal(referrerCredits, 1);
 });
 
 test('self-referral and unknown codes award nothing', { skip }, async () => {
