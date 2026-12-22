@@ -9,9 +9,16 @@ calls; verified hosts earn; the platform takes a configurable commission.
 
 ## Status
 
-Early development. Built in **phases** (see [`docs/IMPLEMENTATION_PROGRESS.md`](docs/IMPLEMENTATION_PROGRESS.md)).
-Current: **Phase 0 — foundation.** Nothing here is production-verified; external integrations
-(payments, LiveKit, KYC) run against sandbox/mock until real credentials and legal sign-off exist.
+Active development (see [`docs/IMPLEMENTATION_PROGRESS.md`](docs/IMPLEMENTATION_PROGRESS.md) for the
+module-by-module status). **Milestone 1 is reached:** auth + adult age-gate, wallet + append-only
+ledger, discovery + social graph, 1:1 chat, the server-authoritative **paid-call billing engine**
+with call UI, host earnings & withdrawals, admin console + analytics, virtual gifts, notifications,
+online presence, PWA + Hindi/English + light/dark theme, and Google sign-in all work and are tested.
+
+Nothing here is production-verified. **Media and payments are mocks:** real audio/video is a mock
+LiveKit token (the billing engine is real, the stream is not), recharge is a mock (no real gateway),
+and Google sign-in is inert until a real client id is set. See
+[`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
 
 ## Stack
 
@@ -41,22 +48,33 @@ pnpm install
 
 # backend env: copy the template and set your local Postgres password
 cp apps/api/.env.example apps/api/.env   # then edit DATABASE_URL
+# optional: GOOGLE_CLIENT_ID in apps/api/.env to enable Google sign-in
+
+# optional web env for Google sign-in (same client id)
+cp apps/web/.env.example apps/web/.env   # then set VITE_GOOGLE_CLIENT_ID
 
 # create the dev database, run migrations, seed admin-editable defaults
 pnpm db:migrate
 pnpm db:seed
 
-# run the API (http://localhost:4000/health)
-pnpm dev:api
+# run BOTH the API and the web app together
+npm run dev
+#   API  -> http://localhost:4000  (health: /health)
+#   Web  -> http://localhost:5173  (or the next free port, e.g. 5174)
 ```
+
+The web app proxies `/api` and `/socket.io` to the API on :4000, so you only open the web URL.
+Google sign-in stays hidden until both client ids above are set (the API returns
+`503 GOOGLE_NOT_CONFIGURED` otherwise) — everything else runs without any external key.
 
 ## Scripts (root)
 
 | Command | What it does |
 | --- | --- |
+| `npm run dev` | run the API (:4000) **and** web (:5173) together |
+| `pnpm dev:api` / `pnpm dev:web` | run just one side in watch mode |
 | `pnpm lint` | ESLint across the workspace |
 | `pnpm test` | run every package's tests |
-| `pnpm dev:api` | run the backend in watch mode |
 | `pnpm db:migrate` / `pnpm db:seed` | Prisma migrate / seed |
 
 ## Safety & ethics (non-negotiable)

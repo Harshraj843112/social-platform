@@ -8,7 +8,9 @@
     "node": ">=20"
   },
   "scripts": {
+    "dev": "pnpm --parallel --filter @social-platform/api --filter @social-platform/web dev",
     "dev:api": "pnpm --filter @social-platform/api dev",
+    "dev:web": "pnpm --filter @social-platform/web dev",
     "start:api": "pnpm --filter @social-platform/api start",
     "lint": "eslint .",
     "format": "prettier --write .",

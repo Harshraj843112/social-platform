@@ -10,29 +10,40 @@ Honest list of what is **not** done or not production-verified. Kept current eve
 - Single-node only: presence and in-process jobs do not yet survive multi-instance deployment.
 - **WDAC (Windows Defender Application Control) blocks freshly-downloaded native `.node` addons**
   under the project's `node_modules` on this machine. Consequences: (1) bundler-based test runners
-  (Vitest/Vite → rolldown/rollup native) do not run here, so tests use Node's built-in runner
-  (`node --test`); (2) the **React + Vite front-end toolchain** (its build uses native rollup/
-  esbuild) is affected, so the web scaffold is on hold pending a decision (allow the binaries under
-  WDAC, or use a WDAC-safe toolchain); (3) any future native dependency (e.g. `argon2`) must be
-  swapped for a pure-JS/WASM equivalent (e.g. `node:crypto` scrypt for password hashing).
+  (Vitest) are avoided, so tests use Node's built-in runner (`node --test`); (2) any native
+  dependency (e.g. `argon2`, `bcrypt`, `jsonwebtoken`'s native paths) is swapped for a pure-JS /
+  `node:crypto` equivalent (password hashing + our auth/Google-token verification use `node:crypto`,
+  no native addon). The **React + Vite 6.4.2 front-end toolchain runs fine** here, and **Prisma 6's
+  runtime query engine loads and serves real DB queries under WDAC** — both earlier open questions
+  are now resolved.
 - **Node 25.8 is non-LTS and newer than Prisma's supported matrix** (20.19+ / 22.12+ / 24.0+).
-  Prisma 6 generate + client import work here; an LTS Node (24) would remove the warning.
-- **Open question:** whether WDAC also blocks Prisma 6's runtime query-engine library. `prisma
-  generate` works; the first DB query (migration/seed) will confirm. If blocked, use the binary
-  engine (`engineType = "binary"`) or add a WDAC allowance for the project path.
+  Prisma 6 generate + client + live queries work here; an LTS Node (24) would remove the warning.
 
 ## External integrations (built as adapters; not production-verified)
 
-- **Payments** will run in sandbox/mock until real credentials and legal sign-off exist. No real
-  money is processed.
-- **LiveKit** media requires a (free) dev project key, wired in at Phase 4; a mock token path lets
-  earlier work and tests run without it.
+- **Payments / recharge** run in **mock** only — the wallet recharge path credits coins without a
+  real gateway. No real money is processed; a real provider (e.g. Razorpay) + legal sign-off is
+  required before going live.
+- **LiveKit media** is a **mock token** — the call billing engine, state machine and UI are real and
+  tested, but there is **no real audio/video stream yet**. A (free) LiveKit Cloud dev key wires in
+  real media later.
+- **Google sign-in** is code-complete and server-verified, but **inert until a real
+  `GOOGLE_CLIENT_ID` (api) + `VITE_GOOGLE_CLIENT_ID` (web) are set** — until then the endpoint
+  returns `503 GOOGLE_NOT_CONFIGURED` and the button does not render (both by design).
 - **KYC / identity verification, OTP, payouts** are adapter + mock only.
 
-## Not yet implemented
+## Partially done / open items
 
-- Everything beyond Phase 0 (auth, wallet, discovery, chat, calling, …) — see
-  `IMPLEMENTATION_PROGRESS.md`.
+- **i18n** currently translates the signed-in home hub only; other screens render English. The
+  dictionary in `apps/web/src/lib/i18n.js` is extensible — strings are added over time (English
+  fallback means nothing ever shows blank).
+- **No end-to-end (Playwright) tests yet.** Coverage today is Node unit tests + live DB integration
+  tests (money, auth, calls, chat, gifts, notifications, admin, analytics, presence).
+- **Single-node only:** Socket.IO uses the in-memory adapter and presence is an in-process map, so
+  realtime/presence do not yet survive a multi-instance deployment (needs a shared adapter/store).
+- **Web bundle** emits a Vite "chunk larger than 500 kB" warning — functional, but code-splitting is
+  a future optimization.
+- See `IMPLEMENTATION_PROGRESS.md` for the full module-by-module status.
 
 ## Explicitly out of scope until authorized
 
