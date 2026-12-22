@@ -125,6 +125,14 @@ export default function ProfileCard({ profile, actions = true }) {
               >
                 {t('discovery.call')}
               </Button>
+              <Button
+                variant="outline"
+                className="flex-1"
+                onClick={() => startCall({ id, displayName, avatarUrl }, 'VIDEO')}
+                disabled={callBusy}
+              >
+                {t('discovery.videoCall')}
+              </Button>
             </div>
             <Button variant="outline" className="w-full" onClick={() => setGiftOpen(true)}>
               {t('discovery.sendGift')}

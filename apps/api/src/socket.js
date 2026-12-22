@@ -44,6 +44,24 @@ export function setupSocket(server) {
       });
     });
 
+    // WebRTC signalling relay for 1:1 calls. We only forward the SDP/ICE to the
+    // named peer and stamp the authenticated sender id (never the client's), so a
+    // signal cannot be spoofed to look like it came from someone else. The media
+    // itself is peer-to-peer and never passes through us; this is relay only.
+    const relaySignal = (event) => (payload) => {
+      const toUserId = payload?.toUserId;
+      if (typeof toUserId !== 'string' || !toUserId) return;
+      io.to(`user:${toUserId}`).emit(event, {
+        callId: payload?.callId ?? null,
+        sdp: payload?.sdp,
+        candidate: payload?.candidate,
+        from: userId,
+      });
+    };
+    socket.on('rtc:offer', relaySignal('rtc:offer'));
+    socket.on('rtc:answer', relaySignal('rtc:answer'));
+    socket.on('rtc:ice', relaySignal('rtc:ice'));
+
     socket.on('disconnect', () => {
       markOffline(userId);
       logger.info({ userId }, 'socket disconnected');
