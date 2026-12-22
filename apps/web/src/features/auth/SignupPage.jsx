@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { signupSchema, PASSWORD_POLICY, ROLES } from '@social-platform/shared';
 import {
   Button,
@@ -24,6 +24,7 @@ const ROLE_OPTIONS = [
 
 export default function SignupPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const setSession = useAuth((s) => s.setSession);
   const [serverError, setServerError] = useState(null);
 
@@ -34,7 +35,12 @@ export default function SignupPage() {
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(signupSchema),
-    defaultValues: { role: ROLES.CUSTOMER, acceptedTerms: false },
+    // Prefill the invite code from a shared link (/signup?ref=CODE).
+    defaultValues: {
+      role: ROLES.CUSTOMER,
+      acceptedTerms: false,
+      referralCode: searchParams.get('ref') || '',
+    },
   });
 
   async function onSubmit(values) {
@@ -99,6 +105,13 @@ export default function SignupPage() {
                 autoComplete="bday"
                 {...register('dateOfBirth')}
                 error={errors.dateOfBirth?.message}
+              />
+              <Input
+                label="Referral code (optional)"
+                autoComplete="off"
+                placeholder="A friend's invite code"
+                {...register('referralCode')}
+                error={errors.referralCode?.message}
               />
 
               <fieldset>
