@@ -33,9 +33,22 @@
   PWA + i18n (en/hi across main screens), referral, premium (coin-spend + badge), support help-desk,
   deeper report moderation. Tests: referral/premium/support/moderation invariants locked (103 green).
 
-## In progress
-- **Real 1:1 WebRTC audio/video** (replace mock LiveKit token): signaling relay over existing
-  Socket.IO + `RTCPeerConnection` in CallCenter + free Google STUN. No external credential.
+## Done this session (committed) — but WebRTC NOT yet verified with two real users
+- **Google OAuth wired** — real Client ID in gitignored `.env`.
+- **Real 1:1 WebRTC audio/video** committed (`dc6a4f0`): `webrtc.js` media manager + `rtc:*`
+  signalling relay in `socket.js` + CallCenter media (audio/video elements, mute/camera, cleanup)
+  + video-call button on ProfileCard. **Compiles (lint 0, web build green, api 103/103).**
+  🟡 **UNVERIFIED**: not yet exercised between two real users. Next: two browser profiles on
+  `http://localhost:5173` → call → accept → confirm two-way audio/video, then video, mute/camera,
+  hang-up releases camera. (Full multi-engine/synthetic-media run stays BLOCKED here.)
+- Founder spec persisted at [docs/MASTER.md](../MASTER.md); this tracker created.
+
+## Resume tomorrow (in order)
+1. Verify WebRTC live in two tabs (above). Fix anything observed; re-commit.
+2. Then (founder-runnable or main-session, no blocker): billing clock-boundary acceptance tests
+   (0/1/14.999/15/15.001/16/20/59/60/61s); Razorpay TEST recharge adapter once keys arrive
+   (secret → `.env`, not chat); Playwright specs (authorable; running BLOCKED here).
+3. Staging deploy only after the founder authorizes a host + hosted Postgres.
 
 ## Remaining / not yet done
 - Razorpay real recharge adapter (pending TEST keys from founder; secret via `.env`).
