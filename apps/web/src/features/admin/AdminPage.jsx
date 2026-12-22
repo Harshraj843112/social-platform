@@ -12,6 +12,7 @@ import {
   Spinner,
 } from '@social-platform/ui';
 import { showMoney } from '../wallet/queries.js';
+import { useT } from '../../lib/i18n.js';
 import {
   useOverview,
   useAnalytics,
@@ -31,18 +32,19 @@ import {
 // the server — this screen just mirrors that authority.
 
 const TABS = [
-  ['overview', 'Overview'],
-  ['analytics', 'Analytics'],
-  ['settings', 'Settings'],
-  ['moderation', 'Moderation'],
-  ['users', 'Users'],
-  ['withdrawals', 'Withdrawals'],
+  ['overview', 'admin.tab.overview'],
+  ['analytics', 'admin.tab.analytics'],
+  ['settings', 'admin.tab.settings'],
+  ['moderation', 'admin.tab.moderation'],
+  ['users', 'admin.tab.users'],
+  ['withdrawals', 'admin.tab.withdrawals'],
 ];
 
 const field =
   'rounded-lg border border-gray-300 bg-surface px-3 py-2 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-primary';
 
 export default function AdminPage() {
+  const t = useT();
   const role = useAuth((s) => s.user?.role);
   const [tab, setTab] = useState('overview');
   // The server enforces admin on every endpoint; this just keeps non-admins off
@@ -52,9 +54,9 @@ export default function AdminPage() {
     <main className="min-h-screen bg-background px-4 py-8">
       <div className="mx-auto w-full max-w-4xl space-y-6">
         <header className="flex items-center justify-between">
-          <h1 className="text-2xl font-semibold text-ink">Admin console</h1>
+          <h1 className="text-2xl font-semibold text-ink">{t('nav.admin')}</h1>
           <Link to="/app" className="text-sm text-primary hover:underline">
-            ← Back
+            {t('common.back')}
           </Link>
         </header>
 
@@ -66,7 +68,7 @@ export default function AdminPage() {
               variant={tab === key ? 'primary' : 'outline'}
               onClick={() => setTab(key)}
             >
-              {label}
+              {t(label)}
             </Button>
           ))}
         </nav>
@@ -83,17 +85,19 @@ export default function AdminPage() {
 }
 
 function Loading() {
+  const t = useT();
   return (
     <div className="grid place-items-center py-16">
-      <Spinner label="Loading" />
+      <Spinner label={t('common.loading')} />
     </div>
   );
 }
 
 function LoadError({ error }) {
+  const t = useT();
   return (
     <p role="alert" className="rounded-lg bg-error/10 px-3 py-2 text-sm text-error">
-      {error?.message || 'Could not load. Please try again.'}
+      {error?.message || t('admin.loadError')}
     </p>
   );
 }
@@ -110,6 +114,7 @@ function Tile({ label, value }) {
 }
 
 function OverviewPanel() {
+  const t = useT();
   const { data, isLoading, isError, error } = useOverview();
   if (isLoading) return <Loading />;
   if (isError) return <LoadError error={error} />;
@@ -117,17 +122,17 @@ function OverviewPanel() {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Tile label="Users" value={users.total} />
-        <Tile label="Calls" value={calls.total} />
-        <Tile label="Settled calls" value={calls.settled} />
-        <Tile label="Open reports" value={reports.open} />
-        <Tile label="Gross call revenue" value={showMoney(calls.grossRevenueMinor)} />
-        <Tile label="Platform commission" value={showMoney(calls.platformCommissionMinor)} />
-        <Tile label="Messages" value={messages.total} />
+        <Tile label={t('admin.ov.users')} value={users.total} />
+        <Tile label={t('admin.ov.calls')} value={calls.total} />
+        <Tile label={t('admin.ov.settledCalls')} value={calls.settled} />
+        <Tile label={t('admin.ov.openReports')} value={reports.open} />
+        <Tile label={t('admin.ov.grossRevenue')} value={showMoney(calls.grossRevenueMinor)} />
+        <Tile label={t('admin.ov.commission')} value={showMoney(calls.platformCommissionMinor)} />
+        <Tile label={t('admin.ov.messages')} value={messages.total} />
       </div>
       <Card>
         <CardHeader>
-          <CardTitle>Users by role / status</CardTitle>
+          <CardTitle>{t('admin.ov.byRoleStatus')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
           {Object.entries(users.byRole).map(([k, v]) => (
@@ -149,6 +154,7 @@ function shortDay(iso) {
 
 // A dependency-free mini bar chart: each bar's height is a % of the window max.
 function Bars({ title, data, valueKey, format }) {
+  const t = useT();
   const max = Math.max(1, ...data.map((d) => d[valueKey]));
   return (
     <Card>
@@ -157,7 +163,7 @@ function Bars({ title, data, valueKey, format }) {
       </CardHeader>
       <CardContent>
         {data.length === 0 ? (
-          <p className="text-sm text-ink opacity-60">No data in this window.</p>
+          <p className="text-sm text-ink opacity-60">{t('admin.an.noData')}</p>
         ) : (
           <div className="flex h-28 items-end gap-1 overflow-x-auto">
             {data.map((d) => (
@@ -180,6 +186,7 @@ function Bars({ title, data, valueKey, format }) {
 }
 
 function AnalyticsPanel() {
+  const t = useT();
   const [days, setDays] = useState(30);
   const { data, isLoading, isError, error } = useAnalytics(days);
 
@@ -205,26 +212,26 @@ function AnalyticsPanel() {
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Tile label="Calls (window)" value={data.callStats.total} />
-            <Tile label="Settled" value={data.callStats.settled} />
-            <Tile label="Avg billed secs" value={data.callStats.avgBilledSeconds} />
-            <Tile label="Gifts sent" value={data.giftStats.count} />
-            <Tile label="Gift revenue" value={showMoney(data.giftStats.grossMinor)} />
+            <Tile label={t('admin.an.callsWindow')} value={data.callStats.total} />
+            <Tile label={t('admin.an.settled')} value={data.callStats.settled} />
+            <Tile label={t('admin.an.avgSecs')} value={data.callStats.avgBilledSeconds} />
+            <Tile label={t('admin.an.giftsSent')} value={data.giftStats.count} />
+            <Tile label={t('admin.an.giftRevenue')} value={showMoney(data.giftStats.grossMinor)} />
           </div>
-          <Bars title="New signups / day" data={data.signupsByDay} valueKey="count" />
+          <Bars title={t('admin.an.signups')} data={data.signupsByDay} valueKey="count" />
           <Bars
-            title="Call revenue / day"
+            title={t('admin.an.revenue')}
             data={data.revenueByDay}
             valueKey="grossMinor"
             format={showMoney}
           />
           <Card>
             <CardHeader>
-              <CardTitle>Top earners (window)</CardTitle>
+              <CardTitle>{t('admin.an.topEarners')}</CardTitle>
             </CardHeader>
             <CardContent>
               {data.topHosts.length === 0 ? (
-                <p className="text-sm text-ink opacity-60">No earnings in this window.</p>
+                <p className="text-sm text-ink opacity-60">{t('admin.an.noEarnings')}</p>
               ) : (
                 <ul className="space-y-2">
                   {data.topHosts.map((h, i) => (
@@ -259,6 +266,7 @@ function SettingsPanel() {
 }
 
 function SettingRow({ setting }) {
+  const t = useT();
   const [value, setValue] = useState(String(setting.value));
   const update = useUpdateSetting();
   const dirty = String(setting.value) !== value;
@@ -290,12 +298,12 @@ function SettingRow({ setting }) {
             className={`${field} w-32`}
           />
           <Button size="sm" onClick={onSave} loading={update.isPending} disabled={!dirty}>
-            Save
+            {t('common.save')}
           </Button>
         </div>
         {update.isError && (
           <p role="alert" className="w-full text-sm text-error">
-            {update.error?.message || 'Could not save.'}
+            {update.error?.message || t('admin.set.saveError')}
           </p>
         )}
       </CardContent>
@@ -304,6 +312,7 @@ function SettingRow({ setting }) {
 }
 
 function LoadMore({ query }) {
+  const t = useT();
   if (!query.hasNextPage) return null;
   return (
     <Button
@@ -312,7 +321,7 @@ function LoadMore({ query }) {
       onClick={() => query.fetchNextPage()}
       loading={query.isFetchingNextPage}
     >
-      Load more
+      {t('common.loadMore')}
     </Button>
   );
 }
@@ -323,6 +332,7 @@ function reportDate(iso) {
 }
 
 function ModerationPanel() {
+  const t = useT();
   const [status, setStatus] = useState('OPEN');
   const [reason, setReason] = useState(null); // null = all reasons
   const stats = useReportStats();
@@ -348,7 +358,7 @@ function ModerationPanel() {
             {stats.data.topReasons?.length > 0 && (
               <div className="space-y-1">
                 <p className="text-xs font-medium uppercase tracking-wide text-ink opacity-60">
-                  Top open reasons
+                  {t('admin.mod.topReasons')}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {stats.data.topReasons.map((t) => (
@@ -384,7 +394,7 @@ function ModerationPanel() {
         ))}
         {reason && (
           <Button size="sm" variant="ghost" onClick={() => setReason(null)}>
-            Reason: {reason} ✕
+            {t('admin.mod.reason')}: {reason} ✕
           </Button>
         )}
       </div>
@@ -394,7 +404,7 @@ function ModerationPanel() {
       ) : query.isError ? (
         <LoadError error={query.error} />
       ) : reports.length === 0 ? (
-        <EmptyState title="No reports" description="Nothing to review here." />
+        <EmptyState title={t('admin.mod.emptyTitle')} description={t('admin.mod.emptyMsg')} />
       ) : (
         reports.map((r) => {
           const busy = pendingId === r.id;
@@ -418,7 +428,7 @@ function ModerationPanel() {
                       loading={busy}
                       disabled={resolve.isPending && !busy}
                     >
-                      Resolve + suspend user
+                      {t('admin.mod.resolveSuspend')}
                     </Button>
                     <Button
                       size="sm"
@@ -427,7 +437,7 @@ function ModerationPanel() {
                       loading={busy}
                       disabled={resolve.isPending && !busy}
                     >
-                      Resolve
+                      {t('admin.mod.resolve')}
                     </Button>
                     <Button
                       size="sm"
@@ -436,7 +446,7 @@ function ModerationPanel() {
                       loading={busy}
                       disabled={resolve.isPending && !busy}
                     >
-                      Dismiss
+                      {t('admin.mod.dismiss')}
                     </Button>
                   </div>
                 )}
@@ -451,6 +461,7 @@ function ModerationPanel() {
 }
 
 function UsersPanel() {
+  const t = useT();
   const [queryText, setQueryText] = useState('');
   const [applied, setApplied] = useState({});
   const query = useUsers(applied);
@@ -468,13 +479,13 @@ function UsersPanel() {
       >
         <input
           className={`${field} flex-1`}
-          placeholder="Search name or email…"
+          placeholder={t('admin.users.searchPh')}
           value={queryText}
           onChange={(e) => setQueryText(e.target.value)}
-          aria-label="Search users"
+          aria-label={t('admin.users.searchAria')}
         />
         <Button type="submit" size="sm">
-          Search
+          {t('common.search')}
         </Button>
       </form>
       {query.isLoading ? (
@@ -482,7 +493,7 @@ function UsersPanel() {
       ) : query.isError ? (
         <LoadError error={query.error} />
       ) : users.length === 0 ? (
-        <EmptyState title="No users" description="No one matches that search." />
+        <EmptyState title={t('admin.users.emptyTitle')} description={t('admin.users.emptyMsg')} />
       ) : (
         users.map((u) => (
           <Card key={u.id}>

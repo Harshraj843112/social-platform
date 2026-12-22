@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, Spinner } from '@social-platform/ui';
 import { ensureSocket } from '../../lib/socket.js';
+import { useT } from '../../lib/i18n.js';
 import { useAuth } from '../../stores/auth.js';
 import {
   notificationKeys,
@@ -23,6 +24,7 @@ function timeAgo(iso) {
 }
 
 export default function NotificationBell() {
+  const t = useT();
   const accessToken = useAuth((s) => s.accessToken);
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -82,11 +84,11 @@ export default function NotificationBell() {
       {open && (
         <div
           role="dialog"
-          aria-label="Notifications"
+          aria-label={t('notif.title')}
           className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-gray-200 bg-surface shadow-lg"
         >
           <div className="flex items-center justify-between border-b border-gray-100 px-4 py-2.5">
-            <span className="font-semibold text-ink">Notifications</span>
+            <span className="font-semibold text-ink">{t('notif.title')}</span>
             {unread > 0 && (
               <button
                 type="button"
@@ -94,7 +96,7 @@ export default function NotificationBell() {
                 className="text-xs font-medium text-primary hover:underline disabled:opacity-50"
                 disabled={markAll.isPending}
               >
-                Mark all read
+                {t('notif.markAll')}
               </button>
             )}
           </div>
@@ -102,15 +104,15 @@ export default function NotificationBell() {
           <div className="max-h-96 overflow-y-auto">
             {isLoading ? (
               <div className="grid place-items-center py-8">
-                <Spinner label="Loading" />
+                <Spinner label={t('common.loading')} />
               </div>
             ) : isError ? (
               <p role="alert" className="px-4 py-6 text-center text-sm text-error">
-                Could not load notifications.
+                {t('notif.loadError')}
               </p>
             ) : items.length === 0 ? (
               <p className="px-4 py-8 text-center text-sm text-ink opacity-60">
-                You’re all caught up.
+                {t('notif.empty')}
               </p>
             ) : (
               <ul>
@@ -144,7 +146,7 @@ export default function NotificationBell() {
                 onClick={() => fetchNextPage()}
                 loading={isFetchingNextPage}
               >
-                Load more
+                {t('common.loadMore')}
               </Button>
             </div>
           )}

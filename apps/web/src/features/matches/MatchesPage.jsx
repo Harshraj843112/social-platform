@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Button, Skeleton, EmptyState } from '@social-platform/ui';
+import { useT } from '../../lib/i18n.js';
 import { useMatches } from '../discovery/useSocial.js';
 import ProfileCard from '../discovery/ProfileCard.jsx';
 
@@ -14,6 +15,7 @@ function HeartIcon(props) {
 }
 
 export default function MatchesPage() {
+  const t = useT();
   const {
     data,
     isPending,
@@ -32,9 +34,9 @@ export default function MatchesPage() {
       <div className="mx-auto w-full max-w-3xl space-y-6">
         <div className="flex items-center justify-between">
           <Link to="/app" className="text-sm font-medium text-primary hover:underline">
-            ← Back
+            {t('common.back')}
           </Link>
-          <h1 className="text-lg font-semibold text-ink">Your matches</h1>
+          <h1 className="text-lg font-semibold text-ink">{t('nav.matches')}</h1>
         </div>
 
         {isPending ? (
@@ -45,16 +47,16 @@ export default function MatchesPage() {
           </div>
         ) : isError ? (
           <div role="alert" className="rounded-lg bg-error/10 px-3 py-2 text-sm text-error">
-            <p>{error?.message || 'Could not load your matches right now.'}</p>
+            <p>{error?.message || t('matches.loadError')}</p>
             <Button variant="outline" size="sm" className="mt-2" onClick={() => refetch()}>
-              Try again
+              {t('common.tryAgain')}
             </Button>
           </div>
         ) : matches.length === 0 ? (
           <EmptyState
             icon={HeartIcon}
-            title="No matches yet"
-            message="When someone you liked likes you back, they’ll show up here."
+            title={t('matches.emptyTitle')}
+            message={t('matches.emptyMsg')}
           />
         ) : (
           <div className="space-y-4">
@@ -70,7 +72,7 @@ export default function MatchesPage() {
                 onClick={() => fetchNextPage()}
                 loading={isFetchingNextPage}
               >
-                Load more
+                {t('common.loadMore')}
               </Button>
             )}
           </div>

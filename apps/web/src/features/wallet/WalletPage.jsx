@@ -12,6 +12,7 @@ import {
   EmptyState,
 } from '@social-platform/ui';
 import { api } from '../../lib/api.js';
+import { useT } from '../../lib/i18n.js';
 import { useAuth } from '../../stores/auth.js';
 import { walletKeys, showMoney } from './queries.js';
 import RechargeDialog from './RechargeDialog.jsx';
@@ -44,6 +45,7 @@ function BalanceTile({ label, minor, highlight = false }) {
 // Wallet balances + a (sandbox) top-up + transaction history. Money is shown
 // from integer minor units via formatMoney; the server stays authoritative.
 export default function WalletPage() {
+  const t = useT();
   const userId = useAuth((s) => s.user?.id);
   const [rechargeOpen, setRechargeOpen] = useState(false);
 
@@ -60,17 +62,15 @@ export default function WalletPage() {
       <div className="mx-auto w-full max-w-lg space-y-6">
         <div className="flex items-center justify-between">
           <Link to="/app" className="text-sm font-medium text-primary hover:underline">
-            ← Back
+            {t('common.back')}
           </Link>
-          <span className="text-xs text-ink opacity-60">Sandbox — not real money</span>
+          <span className="text-xs text-ink opacity-60">{t('wallet.sandbox')}</span>
         </div>
 
         <Card>
           <CardHeader>
-            <CardTitle>Your wallet</CardTitle>
-            <CardDescription>
-              Coins for calls and gifts. In test mode, top-ups are simulated — no real payment.
-            </CardDescription>
+            <CardTitle>{t('wallet.title')}</CardTitle>
+            <CardDescription>{t('wallet.subtitle')}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {isPending ? (
@@ -84,28 +84,28 @@ export default function WalletPage() {
               </div>
             ) : isError ? (
               <div role="alert" className="rounded-lg bg-error/10 px-3 py-2 text-sm text-error">
-                <p>{error?.message || 'Could not load your wallet.'}</p>
+                <p>{error?.message || t('wallet.loadError')}</p>
                 <Button variant="outline" size="sm" className="mt-2" onClick={() => refetch()}>
-                  Try again
+                  {t('common.tryAgain')}
                 </Button>
               </div>
             ) : wallet ? (
               <>
-                <BalanceTile label="Total balance" minor={wallet.totalMinor} highlight />
+                <BalanceTile label={t('wallet.total')} minor={wallet.totalMinor} highlight />
                 <div className="grid grid-cols-3 gap-3">
-                  <BalanceTile label="Purchased" minor={wallet.purchasedMinor} />
-                  <BalanceTile label="Promo" minor={wallet.promoMinor} />
-                  <BalanceTile label="Earnings" minor={wallet.earningsMinor} />
+                  <BalanceTile label={t('wallet.purchased')} minor={wallet.purchasedMinor} />
+                  <BalanceTile label={t('wallet.promo')} minor={wallet.promoMinor} />
+                  <BalanceTile label={t('wallet.earnings')} minor={wallet.earningsMinor} />
                 </div>
                 <Button size="lg" className="w-full" onClick={() => setRechargeOpen(true)}>
-                  Top up (test)
+                  {t('wallet.topUp')}
                 </Button>
               </>
             ) : (
               <EmptyState
                 icon={WalletIcon}
-                title="No wallet yet"
-                message="Your wallet will appear once your account is fully set up."
+                title={t('wallet.emptyTitle')}
+                message={t('wallet.emptyMsg')}
               />
             )}
           </CardContent>
@@ -113,8 +113,8 @@ export default function WalletPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Transactions</CardTitle>
-            <CardDescription>Your recent wallet activity.</CardDescription>
+            <CardTitle>{t('wallet.transactions')}</CardTitle>
+            <CardDescription>{t('wallet.transactionsSub')}</CardDescription>
           </CardHeader>
           <CardContent>
             <TransactionsList />

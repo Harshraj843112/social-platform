@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, Card, CardContent, Input, Skeleton, EmptyState } from '@social-platform/ui';
+import { useT } from '../../lib/i18n.js';
 import { useDiscovery } from './useDiscovery.js';
 import ProfileCard from './ProfileCard.jsx';
 
@@ -30,6 +31,7 @@ function UsersIcon(props) {
 }
 
 export default function DiscoveryPage() {
+  const t = useT();
   const [draft, setDraft] = useState(EMPTY_FILTERS);
   const [applied, setApplied] = useState(EMPTY_FILTERS);
 
@@ -63,9 +65,9 @@ export default function DiscoveryPage() {
       <div className="mx-auto w-full max-w-3xl space-y-6">
         <div className="flex items-center justify-between">
           <Link to="/app" className="text-sm font-medium text-primary hover:underline">
-            ← Back
+            {t('common.back')}
           </Link>
-          <h1 className="text-lg font-semibold text-ink">Discover people</h1>
+          <h1 className="text-lg font-semibold text-ink">{t('discovery.title')}</h1>
         </div>
 
         <Card>
@@ -73,7 +75,7 @@ export default function DiscoveryPage() {
             <form onSubmit={onSubmit} className="space-y-3">
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 <Input
-                  label="Min age"
+                  label={t('discovery.ageMin')}
                   type="number"
                   inputMode="numeric"
                   min={18}
@@ -83,7 +85,7 @@ export default function DiscoveryPage() {
                   placeholder="18"
                 />
                 <Input
-                  label="Max age"
+                  label={t('discovery.ageMax')}
                   type="number"
                   inputMode="numeric"
                   min={18}
@@ -92,16 +94,16 @@ export default function DiscoveryPage() {
                   onChange={onField('ageMax')}
                   placeholder="99"
                 />
-                <Input label="Gender" value={draft.gender} onChange={onField('gender')} placeholder="any" />
-                <Input label="City" value={draft.city} onChange={onField('city')} placeholder="any" />
+                <Input label={t('discovery.gender')} value={draft.gender} onChange={onField('gender')} placeholder={t('discovery.any')} />
+                <Input label={t('discovery.city')} value={draft.city} onChange={onField('city')} placeholder={t('discovery.any')} />
                 <Input
-                  label="Languages"
+                  label={t('discovery.languages')}
                   value={draft.languages}
                   onChange={onField('languages')}
                   placeholder="hindi, english"
                 />
                 <Input
-                  label="Interests"
+                  label={t('discovery.interests')}
                   value={draft.interests}
                   onChange={onField('interests')}
                   placeholder="music, travel"
@@ -114,14 +116,14 @@ export default function DiscoveryPage() {
                   onChange={(event) => setDraft((d) => ({ ...d, onlineOnly: event.target.checked }))}
                   className="h-4 w-4 rounded border-gray-300 text-primary focus-visible:ring-2 focus-visible:ring-primary"
                 />
-                Online only
+                {t('discovery.onlineOnly')}
               </label>
               <div className="flex gap-2">
                 <Button type="submit" className="flex-1">
-                  Apply filters
+                  {t('discovery.apply')}
                 </Button>
                 <Button type="button" variant="outline" onClick={onReset}>
-                  Reset
+                  {t('common.reset')}
                 </Button>
               </div>
             </form>
@@ -136,16 +138,16 @@ export default function DiscoveryPage() {
           </div>
         ) : isError ? (
           <div role="alert" className="rounded-lg bg-error/10 px-3 py-2 text-sm text-error">
-            <p>{error?.message || 'Could not load people right now.'}</p>
+            <p>{error?.message || t('discovery.loadError')}</p>
             <Button variant="outline" size="sm" className="mt-2" onClick={() => refetch()}>
-              Try again
+              {t('common.tryAgain')}
             </Button>
           </div>
         ) : profiles.length === 0 ? (
           <EmptyState
             icon={UsersIcon}
-            title="No one matches yet"
-            message="Try widening your filters — a broader age range, or fewer interests."
+            title={t('discovery.emptyTitle')}
+            message={t('discovery.emptyMsg')}
           />
         ) : (
           <div className="space-y-4">
@@ -161,7 +163,7 @@ export default function DiscoveryPage() {
                 onClick={() => fetchNextPage()}
                 loading={isFetchingNextPage}
               >
-                Load more
+                {t('common.loadMore')}
               </Button>
             )}
           </div>

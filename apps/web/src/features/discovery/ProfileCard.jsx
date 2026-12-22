@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar, Badge, Button, Card, CardContent } from '@social-platform/ui';
 import { isOnline } from '@social-platform/shared';
+import { useT } from '../../lib/i18n.js';
 import { api } from '../../lib/api.js';
 import { useLike, useBlock } from './useSocial.js';
 import { useCallStore } from '../calls/callStore.js';
@@ -15,6 +16,7 @@ import ReportDialog from './ReportDialog.jsx';
 export default function ProfileCard({ profile, actions = true }) {
   const { id, displayName, age, city, gender, languages, interests, avatarUrl, verificationStatus, lastSeenAt, isPremium } =
     profile;
+  const t = useT();
   const online = isOnline(lastSeenAt);
   const tags = [...(languages ?? []), ...(interests ?? [])].slice(0, 4);
   const subtitle = [gender, city].filter(Boolean).join(' · ');
@@ -64,8 +66,8 @@ export default function ProfileCard({ profile, actions = true }) {
           {online && (
             <span
               className="absolute bottom-0.5 right-0.5 h-3.5 w-3.5 rounded-full border-2 border-surface bg-success"
-              title="Online now"
-              aria-label="Online now"
+              title={t('common.onlineNow')}
+              aria-label={t('common.onlineNow')}
             />
           )}
         </div>
@@ -78,8 +80,8 @@ export default function ProfileCard({ profile, actions = true }) {
         </div>
         {(isPremium || verificationStatus === 'VERIFIED') && (
           <div className="flex flex-wrap justify-center gap-1.5">
-            {isPremium && <Badge tone="primary">Premium</Badge>}
-            {verificationStatus === 'VERIFIED' && <Badge tone="success">Verified</Badge>}
+            {isPremium && <Badge tone="primary">{t('nav.premium')}</Badge>}
+            {verificationStatus === 'VERIFIED' && <Badge tone="success">{t('common.verified')}</Badge>}
           </div>
         )}
         {tags.length > 0 && (
@@ -95,7 +97,7 @@ export default function ProfileCard({ profile, actions = true }) {
         {actions && (
           <div className="mt-auto w-full space-y-2 pt-2">
             {matched ? (
-              <Badge tone="primary">It’s a match! 🎉</Badge>
+              <Badge tone="primary">{t('discovery.matched')}</Badge>
             ) : (
               <Button
                 className="w-full"
@@ -103,7 +105,7 @@ export default function ProfileCard({ profile, actions = true }) {
                 loading={like.isPending}
                 disabled={liked}
               >
-                {liked ? 'Liked ♥' : 'Like'}
+                {liked ? t('discovery.liked') : t('discovery.like')}
               </Button>
             )}
             <div className="flex gap-2">
@@ -113,7 +115,7 @@ export default function ProfileCard({ profile, actions = true }) {
                 onClick={onMessage}
                 loading={opening}
               >
-                💬 Message
+                {t('discovery.message')}
               </Button>
               <Button
                 variant="outline"
@@ -121,11 +123,11 @@ export default function ProfileCard({ profile, actions = true }) {
                 onClick={() => startCall({ id, displayName, avatarUrl }, 'AUDIO')}
                 disabled={callBusy}
               >
-                📞 Call
+                {t('discovery.call')}
               </Button>
             </div>
             <Button variant="outline" className="w-full" onClick={() => setGiftOpen(true)}>
-              🎁 Send gift
+              {t('discovery.sendGift')}
             </Button>
             <div className="flex gap-2">
               <Button
@@ -135,7 +137,7 @@ export default function ProfileCard({ profile, actions = true }) {
                 onClick={onBlock}
                 loading={block.isPending}
               >
-                Block
+                {t('common.block')}
               </Button>
               <Button
                 variant="outline"
@@ -143,7 +145,7 @@ export default function ProfileCard({ profile, actions = true }) {
                 className="flex-1"
                 onClick={() => setReportOpen(true)}
               >
-                Report
+                {t('common.report')}
               </Button>
             </div>
           </div>

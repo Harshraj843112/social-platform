@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Avatar, Badge, Button, Card, Skeleton, Spinner, EmptyState } from '@social-platform/ui';
 import { useAuth } from '../../stores/auth.js';
 import { ensureSocket } from '../../lib/socket.js';
+import { useT } from '../../lib/i18n.js';
 import {
   useConversations,
   useMessages,
@@ -33,6 +34,7 @@ function timeLabel(value) {
 }
 
 export default function ChatPage() {
+  const t = useT();
   const { conversationId } = useParams();
   const convos = useConversations();
   const conversations = convos.data?.pages.flatMap((page) => page.conversations ?? []) ?? [];
@@ -46,9 +48,9 @@ export default function ChatPage() {
       <div className="mx-auto w-full max-w-4xl space-y-4">
         <div className="flex items-center justify-between">
           <Link to="/app" className="text-sm font-medium text-primary hover:underline">
-            ← Back
+            {t('common.back')}
           </Link>
-          <h1 className="text-lg font-semibold text-ink">Messages</h1>
+          <h1 className="text-lg font-semibold text-ink">{t('nav.messages')}</h1>
         </div>
 
         <Card className="overflow-hidden">
@@ -65,7 +67,7 @@ export default function ChatPage() {
                 <Thread conversationId={conversationId} convo={openConvo} />
               ) : (
                 <div className="hidden h-full place-items-center p-6 text-center text-sm text-ink opacity-60 md:grid">
-                  Pick a conversation to start chatting.
+                  {t('chat.pickConvo')}
                 </div>
               )}
             </div>
@@ -77,6 +79,7 @@ export default function ChatPage() {
 }
 
 function ConversationList({ query, conversations, activeId }) {
+  const t = useT();
   const { isPending, isError, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } =
     query;
 
@@ -92,9 +95,9 @@ function ConversationList({ query, conversations, activeId }) {
   if (isError) {
     return (
       <div role="alert" className="m-3 rounded-lg bg-error/10 px-3 py-2 text-sm text-error">
-        <p>{error?.message || 'Could not load your messages right now.'}</p>
+        <p>{error?.message || t('chat.listError')}</p>
         <Button variant="outline" size="sm" className="mt-2" onClick={() => refetch()}>
-          Try again
+          {t('common.tryAgain')}
         </Button>
       </div>
     );
@@ -104,8 +107,8 @@ function ConversationList({ query, conversations, activeId }) {
       <div className="grid h-full place-items-center p-6">
         <EmptyState
           icon={ChatIcon}
-          title="No conversations yet"
-          message="Say hi to someone from Discover or your matches to start a chat."
+          title={t('chat.emptyTitle')}
+          message={t('chat.emptyMsg')}
         />
       </div>
     );
@@ -126,7 +129,7 @@ function ConversationList({ query, conversations, activeId }) {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
                   <span className="truncate text-sm font-semibold text-ink">
-                    {c.peer?.displayName ?? 'Someone'}
+                    {c.peer?.displayName ?? t('chat.someone')}
                   </span>
                   <span className="shrink-0 text-[11px] text-ink opacity-50">
                     {timeLabel(c.lastMessageAt)}
@@ -135,8 +138,8 @@ function ConversationList({ query, conversations, activeId }) {
                 <div className="flex items-center justify-between gap-2">
                   <span className="truncate text-xs text-ink opacity-60">
                     {c.lastMessage
-                      ? `${c.lastMessage.mine ? 'You: ' : ''}${c.lastMessage.body}`
-                      : 'No messages yet'}
+                      ? `${c.lastMessage.mine ? t('chat.youPrefix') : ''}${c.lastMessage.body}`
+                      : t('chat.noMessages')}
                   </span>
                   {c.unreadCount > 0 && (
                     <Badge tone="primary" className="shrink-0">
@@ -158,7 +161,7 @@ function ConversationList({ query, conversations, activeId }) {
             onClick={() => fetchNextPage()}
             loading={isFetchingNextPage}
           >
-            Load more
+            {t('common.loadMore')}
           </Button>
         </div>
       )}
@@ -167,6 +170,7 @@ function ConversationList({ query, conversations, activeId }) {
 }
 
 function Thread({ conversationId, convo }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const me = useAuth((s) => s.user);
@@ -254,17 +258,17 @@ function Thread({ conversationId, convo }) {
           type="button"
           onClick={() => navigate('/chat')}
           className="rounded-lg p-1 text-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:hidden"
-          aria-label="Back to conversations"
+          aria-label={t('chat.backToList')}
         >
           ←
         </button>
         <Avatar src={peer?.avatarUrl} name={peer?.displayName} size={36} />
         <div className="min-w-0">
           <div className="truncate text-sm font-semibold text-ink">
-            {peer?.displayName ?? 'Conversation'}
+            {peer?.displayName ?? t('chat.conversation')}
           </div>
           <div className="text-[11px] text-ink opacity-50">
-            {peerTyping ? 'typing…' : peer?.age != null ? `${peer.age}` : ''}
+            {peerTyping ? t('chat.typing') : peer?.age != null ? `${peer.age}` : ''}
           </div>
         </div>
       </header>
@@ -276,9 +280,9 @@ function Thread({ conversationId, convo }) {
           </div>
         ) : isError ? (
           <div role="alert" className="rounded-lg bg-error/10 px-3 py-2 text-sm text-error">
-            <p>{error?.message || 'Could not load this conversation.'}</p>
+            <p>{error?.message || t('chat.threadError')}</p>
             <Button variant="outline" size="sm" className="mt-2" onClick={() => refetch()}>
-              Try again
+              {t('common.tryAgain')}
             </Button>
           </div>
         ) : (
@@ -291,13 +295,13 @@ function Thread({ conversationId, convo }) {
                   onClick={() => fetchNextPage()}
                   loading={isFetchingNextPage}
                 >
-                  Load older
+                  {t('chat.loadOlder')}
                 </Button>
               </div>
             )}
             {messages.length === 0 ? (
               <div className="grid h-full place-items-center text-center text-sm text-ink opacity-60">
-                Say hello 👋
+                {t('chat.sayHello')}
               </div>
             ) : (
               <ul className="space-y-2">
@@ -308,7 +312,7 @@ function Thread({ conversationId, convo }) {
               </ul>
             )}
             {peerTyping && (
-              <div className="mt-2 text-xs text-ink opacity-50">typing…</div>
+              <div className="mt-2 text-xs text-ink opacity-50">{t('chat.typing')}</div>
             )}
             <div ref={bottomRef} />
           </>
@@ -343,6 +347,7 @@ function MessageBubble({ message, mine }) {
 }
 
 function Composer({ onSend, onTyping, pending }) {
+  const t = useT();
   const [text, setText] = useState('');
   const lastTyping = useRef(0);
 
@@ -378,7 +383,7 @@ function Composer({ onSend, onTyping, pending }) {
       }}
     >
       <label htmlFor="chat-composer" className="sr-only">
-        Message
+        {t('chat.messageLabel')}
       </label>
       <textarea
         id="chat-composer"
@@ -387,11 +392,11 @@ function Composer({ onSend, onTyping, pending }) {
         onKeyDown={onKeyDown}
         rows={1}
         maxLength={2000}
-        placeholder="Type a message…"
+        placeholder={t('chat.placeholder')}
         className="max-h-32 min-h-[42px] flex-1 resize-none rounded-xl border border-gray-300 bg-surface px-3 py-2 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-primary"
       />
       <Button type="submit" disabled={!text.trim() || pending} loading={pending}>
-        Send
+        {t('common.send')}
       </Button>
     </form>
   );

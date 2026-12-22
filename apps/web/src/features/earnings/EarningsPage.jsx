@@ -14,6 +14,7 @@ import {
 } from '@social-platform/ui';
 import { toMinor, DEFAULT_SETTINGS } from '@social-platform/shared';
 import { showMoney } from '../wallet/queries.js';
+import { useT } from '../../lib/i18n.js';
 import { useEarnings, useWithdrawals, useRequestWithdrawal } from './useEarnings.js';
 
 // Reuses the wallet feature's `showMoney` (formatMoney over integer minor units)
@@ -63,6 +64,7 @@ function formatDate(iso) {
 }
 
 function SummarySection() {
+  const t = useT();
   const { data, isPending, isError, error, refetch } = useEarnings();
 
   if (isPending) {
@@ -78,9 +80,9 @@ function SummarySection() {
   if (isError) {
     return (
       <div role="alert" className="rounded-lg bg-error/10 px-3 py-2 text-sm text-error">
-        <p>{error?.message || 'Could not load your earnings.'}</p>
+        <p>{error?.message || t('earnings.loadError')}</p>
         <Button variant="outline" size="sm" className="mt-2" onClick={() => refetch()}>
-          Try again
+          {t('common.tryAgain')}
         </Button>
       </div>
     );
@@ -88,11 +90,11 @@ function SummarySection() {
 
   return (
     <div className="grid grid-cols-2 gap-3">
-      <Tile label="Available" value={showMoney(data.availableMinor)} highlight />
-      <Tile label="Lifetime earned" value={showMoney(data.lifetimeEarnedMinor)} />
-      <Tile label="Paid out" value={showMoney(data.paidOutMinor)} />
+      <Tile label={t('earnings.available')} value={showMoney(data.availableMinor)} highlight />
+      <Tile label={t('earnings.lifetime')} value={showMoney(data.lifetimeEarnedMinor)} />
+      <Tile label={t('earnings.paidOut')} value={showMoney(data.paidOutMinor)} />
       <Tile
-        label="Pending"
+        label={t('earnings.pending')}
         value={showMoney(data.pending.amountMinor)}
         sub={data.pending.count === 1 ? '1 request' : `${data.pending.count} requests`}
       />
@@ -101,6 +103,7 @@ function SummarySection() {
 }
 
 function WithdrawForm() {
+  const t = useT();
   const { data } = useEarnings();
   const request = useRequestWithdrawal();
   const [amount, setAmount] = useState('');
@@ -150,7 +153,7 @@ function WithdrawForm() {
   return (
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
       <Input
-        label="Amount to withdraw (₹)"
+        label={t('earnings.amountLabel')}
         type="number"
         inputMode="decimal"
         min="1"
@@ -164,7 +167,7 @@ function WithdrawForm() {
         error={fieldError}
       />
       <Input
-        label="Note (optional)"
+        label={t('earnings.noteLabel')}
         type="text"
         maxLength={200}
         value={note}
@@ -183,18 +186,19 @@ function WithdrawForm() {
       )}
       {request.isSuccess && (
         <p role="status" className="rounded-lg bg-success/10 px-3 py-2 text-sm text-success">
-          Withdrawal requested. You can track it below.
+          {t('earnings.requested')}
         </p>
       )}
 
       <Button type="submit" className="w-full" loading={request.isPending}>
-        Request withdrawal
+        {t('earnings.requestBtn')}
       </Button>
     </form>
   );
 }
 
 function WithdrawalsHistory() {
+  const t = useT();
   const {
     data,
     isPending,
@@ -218,9 +222,9 @@ function WithdrawalsHistory() {
   if (isError) {
     return (
       <div role="alert" className="rounded-lg bg-error/10 px-3 py-2 text-sm text-error">
-        <p>{error?.message || 'Could not load your withdrawals.'}</p>
+        <p>{error?.message || t('earnings.wdLoadError')}</p>
         <Button variant="outline" size="sm" className="mt-2" onClick={() => refetch()}>
-          Try again
+          {t('common.tryAgain')}
         </Button>
       </div>
     );
@@ -232,8 +236,8 @@ function WithdrawalsHistory() {
     return (
       <EmptyState
         icon={CoinsIcon}
-        title="No withdrawals yet"
-        message="Once you request a payout, it will show up here with its status."
+        title={t('earnings.emptyTitle')}
+        message={t('earnings.emptyMsg')}
       />
     );
   }
@@ -270,7 +274,7 @@ function WithdrawalsHistory() {
           onClick={() => fetchNextPage()}
           loading={isFetchingNextPage}
         >
-          Load more
+          {t('common.loadMore')}
         </Button>
       )}
     </div>
@@ -280,22 +284,21 @@ function WithdrawalsHistory() {
 // Host earnings dashboard: balances, a withdrawal request form, and payout
 // history. All money is server-authoritative and shown from integer minor units.
 export default function EarningsPage() {
+  const t = useT();
   return (
     <main className="min-h-screen bg-background px-4 py-10">
       <div className="mx-auto w-full max-w-lg space-y-6">
         <div className="flex items-center justify-between">
           <Link to="/app" className="text-sm font-medium text-primary hover:underline">
-            ← Back
+            {t('common.back')}
           </Link>
-          <span className="text-xs text-ink opacity-60">Payouts are mocked in test mode</span>
+          <span className="text-xs text-ink opacity-60">{t('earnings.mocked')}</span>
         </div>
 
         <Card>
           <CardHeader>
-            <CardTitle>Your earnings</CardTitle>
-            <CardDescription>
-              What you’ve earned from paid calls, and what you can cash out.
-            </CardDescription>
+            <CardTitle>{t('earnings.title')}</CardTitle>
+            <CardDescription>{t('earnings.subtitle')}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <SummarySection />
@@ -304,10 +307,8 @@ export default function EarningsPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Request a withdrawal</CardTitle>
-            <CardDescription>
-              Cash out your available earnings. An admin reviews each request.
-            </CardDescription>
+            <CardTitle>{t('earnings.requestTitle')}</CardTitle>
+            <CardDescription>{t('earnings.requestSub')}</CardDescription>
           </CardHeader>
           <CardContent>
             <WithdrawForm />
@@ -316,8 +317,8 @@ export default function EarningsPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Withdrawal history</CardTitle>
-            <CardDescription>Your payout requests and their status.</CardDescription>
+            <CardTitle>{t('earnings.historyTitle')}</CardTitle>
+            <CardDescription>{t('earnings.historySub')}</CardDescription>
           </CardHeader>
           <CardContent>
             <WithdrawalsHistory />
