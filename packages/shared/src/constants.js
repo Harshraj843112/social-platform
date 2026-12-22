@@ -93,6 +93,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   'wallet.minWithdrawalMinor': { value: 50000, category: SETTING_CATEGORIES.WALLET }, // ₹500.00
   'referral.referrerBonusMinor': { value: 5000, category: SETTING_CATEGORIES.WALLET }, // ₹50.00 to the inviter
   'referral.referredBonusMinor': { value: 2500, category: SETTING_CATEGORIES.WALLET }, // ₹25.00 welcome bonus
+  'premium.monthlyPriceMinor': { value: 30000, category: SETTING_CATEGORIES.WALLET }, // ₹300.00 / month (spent from coins)
+  'premium.monthlyDays': { value: 30, category: SETTING_CATEGORIES.WALLET }, // days of premium per purchase
 });
 
 /** Minimum age (years) for the adult age-gate. */

@@ -65,6 +65,7 @@ model User {
   displayName  String
   lastSeenAt   DateTime? // last socket activity; drives the online/presence indicator
   referralCode String?    @unique // this user's own invite code (minted on first use)
+  premiumUntil DateTime? // active premium subscription expiry (null = not premium)
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
   deletedAt    DateTime? // set when status becomes DELETED; row kept for audit
@@ -91,6 +92,7 @@ model User {
   notifications  Notification[]
   referralsMade    Referral[] @relation("Referrer")
   referralReceived Referral?  @relation("Referred")
+  premiumPurchases PremiumPurchase[]
 
   @@index([createdAt])
   @@index([lastSeenAt])
@@ -157,6 +159,7 @@ enum LedgerType {
   GIFT_RECEIVED
   PAYOUT
   PROMO_CREDIT
+  PREMIUM_PURCHASE
   ADJUSTMENT
 }
 
@@ -487,4 +490,20 @@ model Referral {
   createdAt          DateTime @default(now())
 
   @@index([referrerId])
+}
+
+/// One premium purchase (mock billing — coins spent, no real money). Each row is
+/// an audit record alongside the idempotency-keyed PREMIUM_PURCHASE ledger debit;
+/// the user's current entitlement is User.premiumUntil.
+model PremiumPurchase {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+  priceMinor BigInt
+  days       Int
+  startedAt  DateTime @default(now())
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
 }
