@@ -81,10 +81,10 @@ export default function GoogleAuthButton({ getExtra, onSuccess, onError, text = 
 
   return (
     <div className="mt-6">
-      <div className="mb-4 flex items-center gap-3 text-xs uppercase tracking-wide text-slate-400">
-        <span className="h-px flex-1 bg-gray-200" />
+      <div className="mb-4 flex items-center gap-3 text-xs uppercase tracking-wide text-ink opacity-50">
+        <span className="h-px flex-1 bg-ink/15" />
         or
-        <span className="h-px flex-1 bg-gray-200" />
+        <span className="h-px flex-1 bg-ink/15" />
       </div>
       <div ref={containerRef} className="flex justify-center" />
     </div>

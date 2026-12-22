@@ -51,6 +51,13 @@ export default function SignupPage() {
   return (
     <main className="min-h-screen bg-background px-4 py-10">
       <div className="mx-auto w-full max-w-md">
+        <Link
+          to="/"
+          className="mb-6 flex items-center justify-center gap-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <span className="h-8 w-8 rounded-lg bg-primary" />
+          <span className="font-semibold text-ink">social-platform</span>
+        </Link>
         <Card>
           <CardHeader>
             <CardTitle>Create your account</CardTitle>
@@ -81,7 +88,7 @@ export default function SignupPage() {
                   error={errors.password?.message}
                 />
                 {!errors.password && (
-                  <p id="password-help" className="mt-1 text-sm text-slate-600">
+                  <p id="password-help" className="mt-1 text-sm text-ink opacity-70">
                     {PASSWORD_POLICY.message}
                   </p>
                 )}
@@ -100,7 +107,7 @@ export default function SignupPage() {
                   {ROLE_OPTIONS.map((option) => (
                     <label
                       key={option.value}
-                      className="flex cursor-pointer flex-col rounded-xl border border-gray-300 p-3 text-sm transition-colors has-[:checked]:border-primary has-[:checked]:ring-2 has-[:checked]:ring-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary"
+                      className="flex cursor-pointer flex-col rounded-xl border border-primary/30 p-3 text-sm transition-colors has-[:checked]:border-primary has-[:checked]:ring-2 has-[:checked]:ring-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary"
                     >
                       <input
                         type="radio"
@@ -109,7 +116,7 @@ export default function SignupPage() {
                         {...register('role')}
                       />
                       <span className="font-medium text-ink">{option.title}</span>
-                      <span className="text-slate-600">{option.hint}</span>
+                      <span className="text-ink opacity-70">{option.hint}</span>
                     </label>
                   ))}
                 </div>
@@ -120,7 +127,7 @@ export default function SignupPage() {
                 <label className="flex items-start gap-2 text-sm text-ink">
                   <input
                     type="checkbox"
-                    className="mt-0.5 h-4 w-4 rounded border-gray-300 text-primary focus-visible:ring-2 focus-visible:ring-primary"
+                    className="mt-0.5 h-4 w-4 rounded border-primary/30 text-primary focus-visible:ring-2 focus-visible:ring-primary"
                     {...register('acceptedTerms')}
                   />
                   <span>
@@ -158,7 +165,7 @@ export default function SignupPage() {
               }}
             />
 
-            <p className="mt-4 text-center text-sm text-slate-600">
+            <p className="mt-4 text-center text-sm text-ink opacity-70">
               Already have an account?{' '}
               <Link to="/login" className="font-medium text-primary hover:underline">
                 Sign in

@@ -44,6 +44,13 @@ export default function LoginPage() {
   return (
     <main className="min-h-screen bg-background px-4 py-10">
       <div className="mx-auto w-full max-w-md">
+        <Link
+          to="/"
+          className="mb-6 flex items-center justify-center gap-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <span className="h-8 w-8 rounded-lg bg-primary" />
+          <span className="font-semibold text-ink">social-platform</span>
+        </Link>
         <Card>
           <CardHeader>
             <CardTitle>Welcome back</CardTitle>
@@ -87,7 +94,7 @@ export default function LoginPage() {
               }
             />
 
-            <p className="mt-4 text-center text-sm text-slate-600">
+            <p className="mt-4 text-center text-sm text-ink opacity-70">
               New here?{' '}
               <Link to="/signup" className="font-medium text-primary hover:underline">
                 Create an account

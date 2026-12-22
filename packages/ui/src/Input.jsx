@@ -34,7 +34,7 @@ export const Input = forwardRef(function Input({ label, error, id, className, ..
         className={cn(
           'w-full rounded-xl border bg-surface px-3 py-2 text-sm text-ink outline-none transition-colors',
           'focus-visible:ring-2 focus-visible:ring-primary',
-          error ? 'border-error' : 'border-gray-300',
+          error ? 'border-error' : 'border-primary/30',
           className,
         )}
         {...props}
