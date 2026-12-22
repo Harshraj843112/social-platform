@@ -39,13 +39,13 @@ export default function AppHome() {
               to="/profile"
               className="flex w-full items-center justify-center rounded-xl border border-primary px-4 py-2.5 text-sm font-medium text-primary transition-colors hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
-              Edit profile
+              {t('nav.profile')}
             </Link>
             <Link
               to="/referral"
               className="flex w-full items-center justify-center rounded-xl border border-primary px-4 py-2.5 text-sm font-medium text-primary transition-colors hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
-              Invite friends
+              {t('nav.invite')}
             </Link>
             <Link
               to="/discovery"
@@ -81,13 +81,13 @@ export default function AppHome() {
               to="/premium"
               className="flex w-full items-center justify-center rounded-xl border border-primary px-4 py-2.5 text-sm font-medium text-primary transition-colors hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
-              Premium
+              {t('nav.premium')}
             </Link>
             <Link
               to="/support"
               className="flex w-full items-center justify-center rounded-xl border border-primary px-4 py-2.5 text-sm font-medium text-primary transition-colors hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
-              Help &amp; support
+              {t('nav.support')}
             </Link>
             {user?.role === 'ADMIN' && (
               <Link

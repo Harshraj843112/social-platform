@@ -10,6 +10,7 @@ import {
   Badge,
   Spinner,
 } from '@social-platform/ui';
+import { useT } from '../../lib/i18n.js';
 
 // Public marketing landing. Keeps a live backend health check (via the /api
 // proxy) and routes both calls-to-action to signup. All copy is truthful — no
@@ -43,6 +44,7 @@ const STEPS = [
 
 export default function Landing() {
   const navigate = useNavigate();
+  const t = useT();
   const [apiStatus, setApiStatus] = useState('checking');
 
   useEffect(() => {
@@ -69,7 +71,7 @@ export default function Landing() {
             to="/login"
             className="rounded font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            Sign in
+            {t('landing.signIn')}
           </Link>
           {apiStatus === 'checking' ? (
             <Spinner size="sm" label="Checking API" />
@@ -85,18 +87,15 @@ export default function Landing() {
           Private preview
         </Badge>
         <h1 className="text-4xl font-bold tracking-tight text-ink sm:text-5xl">
-          Discover. Talk. Connect — safely.
+          {t('landing.tagline')}
         </h1>
-        <p className="mx-auto mt-4 max-w-xl text-ink opacity-70">
-          A privacy-first way for verified adults to meet, chat and make paid audio &amp; video
-          calls. Consent-based billing, transparent pricing, real people only.
-        </p>
+        <p className="mx-auto mt-4 max-w-xl text-ink opacity-70">{t('landing.subtitle')}</p>
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Button size="lg" onClick={() => navigate('/signup')}>
-            Get started
+            {t('landing.getStarted')}
           </Button>
           <Button size="lg" variant="outline" onClick={() => navigate('/signup')}>
-            Become a host
+            {t('landing.becomeHost')}
           </Button>
         </div>
         <p className="mt-4 text-sm text-ink opacity-60">

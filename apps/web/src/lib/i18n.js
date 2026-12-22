@@ -12,6 +12,10 @@ const DICT = {
     'nav.messages': 'Messages',
     'nav.wallet': 'Open wallet',
     'nav.earnings': 'Earnings',
+    'nav.profile': 'Edit profile',
+    'nav.invite': 'Invite friends',
+    'nav.premium': 'Premium',
+    'nav.support': 'Help & support',
     'nav.admin': 'Admin console',
     'nav.signOut': 'Sign out',
     'home.greeting': 'Hi',
@@ -22,6 +26,12 @@ const DICT = {
     'theme.light': 'Light',
     'theme.dark': 'Dark',
     'theme.system': 'System',
+    'landing.tagline': 'Discover. Talk. Connect — safely.',
+    'landing.subtitle':
+      'A privacy-first way for verified adults to meet, chat and make paid audio & video calls. Consent-based billing, transparent pricing, real people only.',
+    'landing.getStarted': 'Get started',
+    'landing.becomeHost': 'Become a host',
+    'landing.signIn': 'Sign in',
   },
   hi: {
     'nav.browse': 'लोगों को देखें',
@@ -29,6 +39,10 @@ const DICT = {
     'nav.messages': 'संदेश',
     'nav.wallet': 'वॉलेट खोलें',
     'nav.earnings': 'कमाई',
+    'nav.profile': 'प्रोफ़ाइल बदलें',
+    'nav.invite': 'दोस्तों को बुलाएं',
+    'nav.premium': 'प्रीमियम',
+    'nav.support': 'मदद और सहायता',
     'nav.admin': 'एडमिन कंसोल',
     'nav.signOut': 'साइन आउट',
     'home.greeting': 'नमस्ते',
@@ -39,6 +53,12 @@ const DICT = {
     'theme.light': 'लाइट',
     'theme.dark': 'डार्क',
     'theme.system': 'सिस्टम',
+    'landing.tagline': 'खोजें। बात करें। जुड़ें — सुरक्षित तरीके से।',
+    'landing.subtitle':
+      'सत्यापित वयस्कों के लिए एक प्राइवेसी-फर्स्ट तरीका — मिलें, चैट करें और पेड ऑडियो व वीडियो कॉल करें। सहमति-आधारित बिलिंग, पारदर्शी कीमतें, सिर्फ़ असली लोग।',
+    'landing.getStarted': 'शुरू करें',
+    'landing.becomeHost': 'होस्ट बनें',
+    'landing.signIn': 'साइन इन',
   },
 };
 
