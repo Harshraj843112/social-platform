@@ -22,6 +22,8 @@ function publicUser(user) {
     displayName: user.displayName,
     dateOfBirth: user.dateOfBirth,
     createdAt: user.createdAt,
+    premiumUntil: user.premiumUntil ?? null,
+    isPremium: Boolean(user.premiumUntil) && new Date(user.premiumUntil).getTime() > Date.now(),
     profile: user.profile ?? undefined,
   };
 }

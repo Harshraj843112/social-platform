@@ -163,6 +163,7 @@ export default function ProfilePage() {
                 <CardTitle>{user?.displayName || 'Your profile'}</CardTitle>
                 <CardDescription>
                   <span className="inline-flex flex-wrap items-center gap-2">
+                    {user?.isPremium && <Badge tone="primary">Premium</Badge>}
                     {user?.role && <Badge tone="neutral">{user.role}</Badge>}
                     {user?.isVerified ? (
                       <Badge tone="success">Verified</Badge>

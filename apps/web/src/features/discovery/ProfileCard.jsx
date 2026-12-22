@@ -13,7 +13,7 @@ import ReportDialog from './ReportDialog.jsx';
 // default) it carries Like / Block / Report controls; the matches page renders
 // it with actions={false} for a plain display.
 export default function ProfileCard({ profile, actions = true }) {
-  const { id, displayName, age, city, gender, languages, interests, avatarUrl, verificationStatus, lastSeenAt } =
+  const { id, displayName, age, city, gender, languages, interests, avatarUrl, verificationStatus, lastSeenAt, isPremium } =
     profile;
   const online = isOnline(lastSeenAt);
   const tags = [...(languages ?? []), ...(interests ?? [])].slice(0, 4);
@@ -76,7 +76,12 @@ export default function ProfileCard({ profile, actions = true }) {
           </div>
           <div className="mt-0.5 truncate text-xs text-ink opacity-60">{subtitle || '—'}</div>
         </div>
-        {verificationStatus === 'VERIFIED' && <Badge tone="success">Verified</Badge>}
+        {(isPremium || verificationStatus === 'VERIFIED') && (
+          <div className="flex flex-wrap justify-center gap-1.5">
+            {isPremium && <Badge tone="primary">Premium</Badge>}
+            {verificationStatus === 'VERIFIED' && <Badge tone="success">Verified</Badge>}
+          </div>
+        )}
         {tags.length > 0 && (
           <div className="flex flex-wrap justify-center gap-1.5">
             {tags.map((tag) => (

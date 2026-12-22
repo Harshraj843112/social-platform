@@ -54,6 +54,7 @@ export async function findDiscoverableUsers(viewerId, filter) {
       displayName: true,
       dateOfBirth: true, // used only for publicAge in the controller; never returned
       lastSeenAt: true, // presence only (online/last-seen); not sensitive
+      premiumUntil: true, // drives the public "Premium" badge (derived, not the date)
       createdAt: true,
       profile: {
         select: {
