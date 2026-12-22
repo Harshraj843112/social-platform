@@ -10,6 +10,9 @@ import MatchesPage from './features/matches/MatchesPage.jsx';
 import ChatPage from './features/chat/ChatPage.jsx';
 import EarningsPage from './features/earnings/EarningsPage.jsx';
 import ProfilePage from './features/profile/ProfilePage.jsx';
+import ReferralPage from './features/referral/ReferralPage.jsx';
+import PremiumPage from './features/premium/PremiumPage.jsx';
+import SupportPage from './features/support/SupportPage.jsx';
 import AdminPage from './features/admin/AdminPage.jsx';
 
 // Top-level routes. The marketing landing stays public at '/'; auth pages are
@@ -41,6 +44,30 @@ export default function App() {
         element={
           <RequireAuth>
             <ProfilePage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/referral"
+        element={
+          <RequireAuth>
+            <ReferralPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/premium"
+        element={
+          <RequireAuth>
+            <PremiumPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/support"
+        element={
+          <RequireAuth>
+            <SupportPage />
           </RequireAuth>
         }
       />
