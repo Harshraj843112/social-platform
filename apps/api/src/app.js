@@ -19,6 +19,7 @@ import { giftRouter } from './routes/gifts.js';
 import { notificationRouter } from './routes/notifications.js';
 import { referralRouter } from './routes/referral.js';
 import { premiumRouter } from './routes/premium.js';
+import { supportRouter } from './routes/support.js';
 import { adminRouter } from './routes/admin.js';
 
 /** Build the Express app. Kept separate from the server so tests can import it. */
@@ -45,6 +46,7 @@ export function createApp() {
   app.use('/notifications', notificationRouter);
   app.use('/referral', referralRouter);
   app.use('/premium', premiumRouter);
+  app.use('/support', supportRouter);
   app.use('/admin', adminRouter);
   app.get('/', (req, res) => res.json({ name: 'social-platform api', status: 'ok' }));
 

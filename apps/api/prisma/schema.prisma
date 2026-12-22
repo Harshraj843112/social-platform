@@ -93,6 +93,7 @@ model User {
   referralsMade    Referral[] @relation("Referrer")
   referralReceived Referral?  @relation("Referred")
   premiumPurchases PremiumPurchase[]
+  supportTickets   SupportTicket[]
 
   @@index([createdAt])
   @@index([lastSeenAt])
@@ -506,4 +507,27 @@ model PremiumPurchase {
   createdAt  DateTime @default(now())
 
   @@index([userId])
+}
+
+enum SupportStatus {
+  OPEN
+  RESOLVED
+  CLOSED
+}
+
+/// A support request from a user: a subject + message, an optional single admin
+/// reply, and a status. No money or sensitive data — purely help desk.
+model SupportTicket {
+  id         String        @id @default(cuid())
+  userId     String
+  user       User          @relation(fields: [userId], references: [id])
+  subject    String
+  message    String
+  status     SupportStatus @default(OPEN)
+  adminReply String?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
 }
