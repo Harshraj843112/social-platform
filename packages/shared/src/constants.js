@@ -91,6 +91,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   'commission.platformPercent': { value: 30, category: SETTING_CATEGORIES.COMMISSION }, // platform keeps 30%
   'wallet.minRechargeMinor': { value: 1000, category: SETTING_CATEGORIES.WALLET }, // ₹10.00
   'wallet.minWithdrawalMinor': { value: 50000, category: SETTING_CATEGORIES.WALLET }, // ₹500.00
+  'referral.referrerBonusMinor': { value: 5000, category: SETTING_CATEGORIES.WALLET }, // ₹50.00 to the inviter
+  'referral.referredBonusMinor': { value: 2500, category: SETTING_CATEGORIES.WALLET }, // ₹25.00 welcome bonus
 });
 
 /** Minimum age (years) for the adult age-gate. */

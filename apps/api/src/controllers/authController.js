@@ -4,6 +4,7 @@ import { signupSchema, loginSchema, refreshSchema, isAdult, ROLES } from '@socia
 import { hashPassword, verifyPassword } from '../lib/password.js';
 import { signAccessToken, newRefreshToken, hashToken } from '../lib/tokens.js';
 import { verifyGoogleIdToken } from '../lib/googleAuth.js';
+import { safeApplyReferral } from '../lib/referral.js';
 import { httpError } from '../middleware/error.js';
 import { parseBody } from '../lib/validate.js';
 
@@ -65,6 +66,12 @@ export async function signup(req, res) {
     },
     include: { profile: true },
   });
+
+  // Best-effort: award the referral bonus if a valid invite code was supplied.
+  // A referral problem never blocks the signup (safeApplyReferral never throws).
+  if (data.referralCode) {
+    await safeApplyReferral({ code: data.referralCode, referredUserId: user.id });
+  }
 
   const session = await issueSession(user, req);
   res.status(201).json({ user: publicUser(user), ...session });

@@ -64,6 +64,7 @@ model User {
   dateOfBirth  DateTime // drives the 18+ adult age-gate at signup
   displayName  String
   lastSeenAt   DateTime? // last socket activity; drives the online/presence indicator
+  referralCode String?    @unique // this user's own invite code (minted on first use)
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
   deletedAt    DateTime? // set when status becomes DELETED; row kept for audit
@@ -88,6 +89,8 @@ model User {
   giftsSent      GiftTransaction[] @relation("GiftsSent")
   giftsReceived  GiftTransaction[] @relation("GiftsReceived")
   notifications  Notification[]
+  referralsMade    Referral[] @relation("Referrer")
+  referralReceived Referral?  @relation("Referred")
 
   @@index([createdAt])
   @@index([lastSeenAt])
@@ -467,4 +470,21 @@ model CallSegment {
   createdAt DateTime   @default(now())
 
   @@index([callId])
+}
+
+/// One successful referral: a new user signed up with someone's invite code.
+/// referredUserId is unique, so a given user can be referred at most once. Both
+/// bonus amounts are snapshotted from settings at the time the referral applied;
+/// the actual coin credit is an idempotency-keyed PROMO_CREDIT in the ledger.
+model Referral {
+  id                 String   @id @default(cuid())
+  referrerId         String
+  referrer           User     @relation("Referrer", fields: [referrerId], references: [id])
+  referredUserId     String   @unique
+  referred           User     @relation("Referred", fields: [referredUserId], references: [id])
+  referrerBonusMinor BigInt
+  referredBonusMinor BigInt
+  createdAt          DateTime @default(now())
+
+  @@index([referrerId])
 }

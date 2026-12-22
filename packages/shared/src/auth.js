@@ -39,6 +39,7 @@ export const signupSchema = z
       .refine((date) => date.getTime() < Date.now(), 'Date of birth must be in the past.'),
     role: z.enum([ROLES.CUSTOMER, ROLES.HOST]),
     acceptedTerms: z.literal(true),
+    referralCode: z.string().trim().max(32).optional(),
   })
   .refine((data) => isAdult(data.dateOfBirth), {
     message: `You must be at least ${MINIMUM_AGE_YEARS} to use this platform.`,
