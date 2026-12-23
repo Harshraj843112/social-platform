@@ -97,5 +97,21 @@ export const DEFAULT_SETTINGS = Object.freeze({
   'premium.monthlyDays': { value: 30, category: SETTING_CATEGORIES.WALLET }, // days of premium per purchase
 });
 
+/**
+ * Preset top-up plans ("coin packs") in integer minor units, offered over the
+ * (currently mock) recharge. These are PRESENTATION presets only — the recharge
+ * endpoint still validates the chosen amount against `wallet.minRechargeMinor`,
+ * and there is no bonus/promo credit (no separate money path). `popular` marks
+ * the one highlighted in the UI. Keep them sorted ascending.
+ */
+export const RECHARGE_PLANS = Object.freeze([
+  { amountMinor: 10000 }, // ₹100
+  { amountMinor: 30000 }, // ₹300
+  { amountMinor: 50000, popular: true }, // ₹500
+  { amountMinor: 100000 }, // ₹1,000
+  { amountMinor: 200000 }, // ₹2,000
+  { amountMinor: 500000 }, // ₹5,000
+]);
+
 /** Minimum age (years) for the adult age-gate. */
 export const MINIMUM_AGE_YEARS = 18;
