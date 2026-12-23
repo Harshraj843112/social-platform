@@ -75,3 +75,19 @@
 
 ## Next command
 - Finish WebRTC media slice, then `node --env-file=.env --test` (api) + web build; commit; update this file.
+
+## A-group (7 no-key features) — ALL DONE (Dec 23, local-committed)
+All verified: api **121/121**, shared **158/158**, `pnpm lint` 0 errors, web build green. No push.
+1. Host verification flow (apply → admin approve/reject → HOST role) — `d67fd9b`
+2. Host availability toggle + discovery "Available" badge — `d67fd9b`
+3. Call history screen + `GET /calls/history` (role-aware money, IDOR-safe) — `2b79af2`
+4. Account deletion (soft delete, sessions revoked) + privacy toggles (discoverable,
+   showOnlineStatus) — `be371d7`
+5. Recharge plans (shared `RECHARGE_PLANS` coin packs) + fully i18n'd top-up dialog — `6bcbba2`
+6. Chat unmatch (removes both likes) + per-participant conversation mute — `3929402`
+7. Per-host call rates (audio/video), snapshotted onto each call with bounds guard + fallback —
+   `c82b431`
+
+Still BLOCKED (unchanged, never faked): Razorpay real recharge (separate TEST account; secret →
+`.env`), staging deploy (no authorized host), two-browser WebRTC media verification + Playwright run
+(WDAC), market-research doc (needs browsing).
