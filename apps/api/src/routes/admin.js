@@ -11,6 +11,10 @@ import {
   getOverview,
   getAnalytics,
 } from '../controllers/adminController.js';
+import {
+  listHostApplicationsHandler,
+  decideHostApplicationHandler,
+} from '../controllers/hostController.js';
 
 // Every admin route is gated by requireAuth + requireRole('ADMIN'): the sidebar
 // hiding the console is not enough, the API refuses non-admins too.
@@ -27,3 +31,5 @@ adminRouter.get('/reports', getReports);
 adminRouter.post('/reports/:id/resolve', postResolveReport);
 adminRouter.get('/users', getUsers);
 adminRouter.patch('/users/:id/status', patchUserStatus);
+adminRouter.get('/host-applications', listHostApplicationsHandler);
+adminRouter.post('/host-applications/:userId/decide', decideHostApplicationHandler);

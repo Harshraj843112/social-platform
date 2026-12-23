@@ -113,6 +113,8 @@ model Profile {
   interests          String[]
   avatarUrl          String?
   verificationStatus VerificationStatus @default(UNVERIFIED)
+  isAvailable        Boolean            @default(false) // a verified host open to receive calls
+  verificationRequestedAt DateTime? // when the user applied to become a verified host
   createdAt          DateTime           @default(now())
   updatedAt          DateTime           @updatedAt
 }

@@ -64,6 +64,7 @@ export async function findDiscoverableUsers(viewerId, filter) {
           interests: true,
           avatarUrl: true,
           verificationStatus: true,
+          isAvailable: true,
         },
       },
     },

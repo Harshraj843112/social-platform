@@ -13,6 +13,7 @@ export const adminKeys = {
   reportStats: () => ['admin', 'reports', 'stats'],
   users: (filters) => ['admin', 'users', filters],
   withdrawals: (status) => ['admin', 'withdrawals', status ?? 'ALL'],
+  hostApplications: () => ['admin', 'host-applications'],
 };
 
 const qs = (params) => {
@@ -93,6 +94,27 @@ export function useAdminWithdrawals(status) {
       api.get(`/payouts/admin/withdrawals${qs({ status, cursor: pageParam })}`),
     initialPageParam: null,
     getNextPageParam: (last) => last?.nextCursor ?? undefined,
+  });
+}
+
+export function useHostApplications() {
+  return useInfiniteQuery({
+    queryKey: adminKeys.hostApplications(),
+    queryFn: ({ pageParam }) => api.get(`/admin/host-applications${qs({ cursor: pageParam })}`),
+    initialPageParam: null,
+    getNextPageParam: (last) => last?.nextCursor ?? undefined,
+  });
+}
+
+export function useDecideHostApplication() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ userId, decision }) =>
+      api.post(`/admin/host-applications/${userId}/decide`, { decision }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.hostApplications() });
+      queryClient.invalidateQueries({ queryKey: adminKeys.overview() });
+    },
   });
 }
 

@@ -25,6 +25,8 @@ import {
   useSetUserStatus,
   useAdminWithdrawals,
   useDecideWithdrawal,
+  useHostApplications,
+  useDecideHostApplication,
 } from './useAdmin.js';
 
 // Admin console. The page is only reachable by an ADMIN (guarded route + a link
@@ -36,6 +38,7 @@ const TABS = [
   ['analytics', 'admin.tab.analytics'],
   ['settings', 'admin.tab.settings'],
   ['moderation', 'admin.tab.moderation'],
+  ['hosts', 'admin.tab.hosts'],
   ['users', 'admin.tab.users'],
   ['withdrawals', 'admin.tab.withdrawals'],
 ];
@@ -77,6 +80,7 @@ export default function AdminPage() {
         {tab === 'analytics' && <AnalyticsPanel />}
         {tab === 'settings' && <SettingsPanel />}
         {tab === 'moderation' && <ModerationPanel />}
+        {tab === 'hosts' && <HostApplicationsPanel />}
         {tab === 'users' && <UsersPanel />}
         {tab === 'withdrawals' && <WithdrawalsPanel />}
       </div>
@@ -455,6 +459,63 @@ function ModerationPanel() {
           );
         })
       )}
+      <LoadMore query={query} />
+    </div>
+  );
+}
+
+function HostApplicationsPanel() {
+  const t = useT();
+  const query = useHostApplications();
+  const decide = useDecideHostApplication();
+  const applications = query.data?.pages.flatMap((p) => p.applications) ?? [];
+  const pendingId = decide.isPending ? decide.variables?.userId : null;
+
+  if (query.isLoading) return <Loading />;
+  if (query.isError) return <LoadError error={query.error} />;
+  if (applications.length === 0) {
+    return <EmptyState title={t('admin.hosts.emptyTitle')} description={t('admin.hosts.emptyMsg')} />;
+  }
+
+  return (
+    <div className="space-y-3">
+      {applications.map((a) => {
+        const busy = pendingId === a.userId;
+        return (
+          <Card key={a.userId}>
+            <CardContent className="flex flex-wrap items-center justify-between gap-2 p-4">
+              <div className="min-w-0">
+                <div className="truncate font-medium text-ink">{a.displayName}</div>
+                <div className="truncate text-xs text-ink opacity-60">
+                  {[a.city, a.languages.join(', ')].filter(Boolean).join(' · ') || '—'}
+                </div>
+                {a.requestedAt && (
+                  <div className="text-xs text-ink opacity-50">{reportDate(a.requestedAt)}</div>
+                )}
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  onClick={() => decide.mutate({ userId: a.userId, decision: 'VERIFIED' })}
+                  loading={busy}
+                  disabled={decide.isPending && !busy}
+                >
+                  {t('admin.hosts.approve')}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => decide.mutate({ userId: a.userId, decision: 'REJECTED' })}
+                  loading={busy}
+                  disabled={decide.isPending && !busy}
+                >
+                  {t('admin.hosts.reject')}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        );
+      })}
       <LoadMore query={query} />
     </div>
   );

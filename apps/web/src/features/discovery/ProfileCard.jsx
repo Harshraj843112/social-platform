@@ -14,7 +14,7 @@ import ReportDialog from './ReportDialog.jsx';
 // default) it carries Like / Block / Report controls; the matches page renders
 // it with actions={false} for a plain display.
 export default function ProfileCard({ profile, actions = true }) {
-  const { id, displayName, age, city, gender, languages, interests, avatarUrl, verificationStatus, lastSeenAt, isPremium } =
+  const { id, displayName, age, city, gender, languages, interests, avatarUrl, verificationStatus, lastSeenAt, isPremium, isAvailable } =
     profile;
   const t = useT();
   const online = isOnline(lastSeenAt);
@@ -78,10 +78,11 @@ export default function ProfileCard({ profile, actions = true }) {
           </div>
           <div className="mt-0.5 truncate text-xs text-ink opacity-60">{subtitle || '—'}</div>
         </div>
-        {(isPremium || verificationStatus === 'VERIFIED') && (
+        {(isPremium || verificationStatus === 'VERIFIED' || isAvailable) && (
           <div className="flex flex-wrap justify-center gap-1.5">
             {isPremium && <Badge tone="primary">{t('nav.premium')}</Badge>}
             {verificationStatus === 'VERIFIED' && <Badge tone="success">{t('common.verified')}</Badge>}
+            {isAvailable && <Badge tone="success">{t('host.availableOn')}</Badge>}
           </div>
         )}
         {tags.length > 0 && (

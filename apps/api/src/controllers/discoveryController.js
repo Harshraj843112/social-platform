@@ -41,6 +41,7 @@ export async function getDiscovery(req, res) {
     interests: user.profile?.interests ?? [],
     avatarUrl: user.profile?.avatarUrl ?? null,
     verificationStatus: user.profile?.verificationStatus ?? 'UNVERIFIED',
+    isAvailable: user.profile?.isAvailable ?? false, // verified host open to calls
     lastSeenAt: user.lastSeenAt, // presence only; client derives the online dot
     isPremium: Boolean(user.premiumUntil) && new Date(user.premiumUntil).getTime() > Date.now(),
   }));
