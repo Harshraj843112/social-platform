@@ -15,7 +15,7 @@ import {
 import { toMinor, DEFAULT_SETTINGS } from '@social-platform/shared';
 import { showMoney } from '../wallet/queries.js';
 import { useT } from '../../lib/i18n.js';
-import { useEarnings, useWithdrawals, useRequestWithdrawal } from './useEarnings.js';
+import { useEarnings, useEarningsTimeline, useWithdrawals, useRequestWithdrawal } from './useEarnings.js';
 
 // Reuses the wallet feature's `showMoney` (formatMoney over integer minor units)
 // so money renders identically across wallet and earnings. Minimum withdrawal
@@ -61,6 +61,84 @@ function formatDate(iso) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
   return d.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+function shortDay(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+}
+
+// Dependency-free stacked bar chart of daily earnings (calls vs gifts) over a
+// 7/30/90-day window. Heights are a % of the window's busiest day; each column
+// stacks gifts (lighter) on top of calls. Only days that had earnings appear.
+function EarningsChart() {
+  const t = useT();
+  const [days, setDays] = useState(30);
+  const { data, isPending, isError, error, refetch } = useEarningsTimeline(days);
+  const series = data?.series ?? [];
+  const max = Math.max(1, ...series.map((d) => d.totalMinor));
+
+  return (
+    <div className="space-y-3">
+      <div className="flex gap-2">
+        {[7, 30, 90].map((d) => (
+          <Button key={d} size="sm" variant={days === d ? 'primary' : 'outline'} onClick={() => setDays(d)}>
+            {d}d
+          </Button>
+        ))}
+      </div>
+
+      {isPending ? (
+        <Skeleton className="h-36 w-full" />
+      ) : isError ? (
+        <div role="alert" className="rounded-lg bg-error/10 px-3 py-2 text-sm text-error">
+          <p>{error?.message || t('earnings.chartError')}</p>
+          <Button variant="outline" size="sm" className="mt-2" onClick={() => refetch()}>
+            {t('common.tryAgain')}
+          </Button>
+        </div>
+      ) : series.length === 0 ? (
+        <EmptyState icon={CoinsIcon} title={t('earnings.chartEmptyTitle')} message={t('earnings.chartEmptyMsg')} />
+      ) : (
+        <>
+          <div className="grid grid-cols-3 gap-3">
+            <Tile label={t('earnings.chartTotal')} value={showMoney(data.totals.totalMinor)} highlight />
+            <Tile label={t('earnings.chartCalls')} value={showMoney(data.totals.callMinor)} />
+            <Tile label={t('earnings.chartGifts')} value={showMoney(data.totals.giftMinor)} />
+          </div>
+          <div className="flex h-32 items-end gap-1 overflow-x-auto pt-1">
+            {series.map((d) => (
+              <div
+                key={d.day}
+                className="flex min-w-3 flex-1 flex-col justify-end"
+                title={`${shortDay(d.day)}: ${showMoney(d.totalMinor)} — ${t('earnings.chartCalls')} ${showMoney(d.callMinor)}, ${t('earnings.chartGifts')} ${showMoney(d.giftMinor)}`}
+              >
+                <div
+                  className="flex w-full flex-col overflow-hidden rounded-t"
+                  style={{ height: `${Math.round((d.totalMinor / max) * 100)}%` }}
+                >
+                  <div
+                    className="w-full bg-primary/40"
+                    style={{ height: `${d.totalMinor ? Math.round((d.giftMinor / d.totalMinor) * 100) : 0}%` }}
+                  />
+                  <div className="w-full flex-1 bg-primary" />
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="flex gap-4 text-xs text-ink opacity-70">
+            <span className="flex items-center gap-1">
+              <span className="inline-block h-3 w-3 rounded-sm bg-primary" /> {t('earnings.chartCalls')}
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="inline-block h-3 w-3 rounded-sm bg-primary/40" /> {t('earnings.chartGifts')}
+            </span>
+          </div>
+        </>
+      )}
+    </div>
+  );
 }
 
 function SummarySection() {
@@ -302,6 +380,16 @@ export default function EarningsPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <SummarySection />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('earnings.chartTitle')}</CardTitle>
+            <CardDescription>{t('earnings.chartSubtitle')}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <EarningsChart />
           </CardContent>
         </Card>
 

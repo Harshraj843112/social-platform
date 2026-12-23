@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import {
   getEarnings,
+  getEarningsTimeline,
   getMyWithdrawals,
   postWithdrawal,
   adminListWithdrawals,
@@ -12,6 +13,7 @@ export const payoutRouter = Router();
 
 // Host-facing: a user manages only their own earnings/withdrawals.
 payoutRouter.get('/earnings', requireAuth, getEarnings);
+payoutRouter.get('/earnings/timeline', requireAuth, getEarningsTimeline);
 payoutRouter.get('/withdrawals', requireAuth, getMyWithdrawals);
 payoutRouter.post('/withdrawals', requireAuth, postWithdrawal);
 

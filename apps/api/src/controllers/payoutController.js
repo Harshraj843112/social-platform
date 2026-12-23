@@ -22,6 +22,10 @@ export async function getEarnings(req, res) {
   res.json(await payouts.getEarningsSummary(req.user.id));
 }
 
+export async function getEarningsTimeline(req, res) {
+  res.json(await payouts.earningsTimeline(req.user.id, { days: req.query.days }));
+}
+
 export async function getMyWithdrawals(req, res) {
   const { cursor, limit } = req.query;
   res.json(await payouts.listWithdrawals({ hostId: req.user.id, cursor, limit }));

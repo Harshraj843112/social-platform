@@ -221,3 +221,45 @@ export async function getEarningsSummary(hostId) {
     },
   };
 }
+
+/** Clamp a timeline window to a sane 7..90 days (default 30). */
+function clampDays(days) {
+  return Math.min(Math.max(Math.trunc(Number(days)) || 30, 7), 90);
+}
+
+/**
+ * A host's daily earnings over a trailing window, split by source (calls vs
+ * gifts). Scoped to hostId; the sum is grouped BY DAY in the database (date_trunc)
+ * so it stays cheap as the ledger grows — never loaded into memory. Earnings are
+ * the positive EARNINGS-bucket credits (CALL_EARNING + GIFT_RECEIVED). Returns a
+ * row per day that actually had earnings; the client fills gaps for the chart.
+ */
+export async function earningsTimeline(hostId, { days } = {}) {
+  const windowDays = clampDays(days);
+  const start = new Date(Date.now() - windowDays * 24 * 60 * 60 * 1000);
+  const rows = await prisma.$queryRaw`
+    SELECT date_trunc('day', "createdAt") AS "day",
+           COALESCE(SUM(CASE WHEN "type"::text = 'CALL_EARNING' THEN "amountMinor" ELSE 0 END), 0)::bigint AS "callMinor",
+           COALESCE(SUM(CASE WHEN "type"::text = 'GIFT_RECEIVED' THEN "amountMinor" ELSE 0 END), 0)::bigint AS "giftMinor"
+    FROM "LedgerEntry"
+    WHERE "userId" = ${hostId}
+      AND "bucket"::text = 'EARNINGS'
+      AND "amountMinor" > 0
+      AND "createdAt" >= ${start}
+    GROUP BY 1 ORDER BY 1`;
+
+  const series = rows.map((r) => {
+    const callMinor = Number(r.callMinor);
+    const giftMinor = Number(r.giftMinor);
+    return { day: r.day, callMinor, giftMinor, totalMinor: callMinor + giftMinor };
+  });
+  const totals = series.reduce(
+    (acc, d) => ({
+      callMinor: acc.callMinor + d.callMinor,
+      giftMinor: acc.giftMinor + d.giftMinor,
+      totalMinor: acc.totalMinor + d.totalMinor,
+    }),
+    { callMinor: 0, giftMinor: 0, totalMinor: 0 },
+  );
+  return { days: windowDays, series, totals };
+}

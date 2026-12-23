@@ -148,3 +148,42 @@ test('earnings summary reports available, lifetime, paid-out and pending', { ski
   assert.equal(s.pending.count, 1);
   assert.equal(s.pending.amountMinor, MIN);
 });
+
+// Helper: write a raw ledger entry with an explicit createdAt (for timeline tests).
+async function addLedger(userId, { bucket, type, amountMinor, daysAgo = 0 }) {
+  return prisma.ledgerEntry.create({
+    data: {
+      userId,
+      bucket,
+      type,
+      amountMinor: BigInt(amountMinor),
+      balanceAfterMinor: BigInt(0), // not asserted here
+      createdAt: new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000),
+    },
+  });
+}
+
+test('earningsTimeline sums EARNINGS credits per day, split by source, scoped to the host', { skip }, async () => {
+  const host = await mkHost(0);
+  const other = await mkHost(0);
+
+  await addLedger(host.id, { bucket: 'EARNINGS', type: 'CALL_EARNING', amountMinor: 7000, daysAgo: 0 });
+  await addLedger(host.id, { bucket: 'EARNINGS', type: 'GIFT_RECEIVED', amountMinor: 3000, daysAgo: 0 });
+  await addLedger(host.id, { bucket: 'EARNINGS', type: 'CALL_EARNING', amountMinor: 5000, daysAgo: 2 });
+  // Must be EXCLUDED: a negative EARNINGS entry (a payout reservation) ...
+  await addLedger(host.id, { bucket: 'EARNINGS', type: 'PAYOUT', amountMinor: -2000, daysAgo: 1 });
+  // ... and a credit in a different bucket.
+  await addLedger(host.id, { bucket: 'PURCHASED', type: 'RECHARGE', amountMinor: 9999, daysAgo: 1 });
+  // Another host's earnings must NOT leak into this host's timeline.
+  await addLedger(other.id, { bucket: 'EARNINGS', type: 'CALL_EARNING', amountMinor: 100000, daysAgo: 0 });
+
+  const result = await payouts.earningsTimeline(host.id, { days: 30 });
+  assert.equal(result.totals.callMinor, 12000, 'call earnings = 7000 + 5000');
+  assert.equal(result.totals.giftMinor, 3000, 'gift earnings = 3000');
+  assert.equal(result.totals.totalMinor, 15000, 'only positive EARNINGS credits of THIS host');
+  assert.ok(result.series.length >= 1 && result.series.length <= 30);
+
+  // Default window clamps to 30 days.
+  const def = await payouts.earningsTimeline(host.id, {});
+  assert.equal(def.days, 30);
+});

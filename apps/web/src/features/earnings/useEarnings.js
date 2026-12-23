@@ -7,6 +7,7 @@ import { api } from '../../lib/api.js';
 
 export const earningsKeys = {
   summary: () => ['earnings', 'summary'],
+  timeline: (days) => ['earnings', 'timeline', days],
   withdrawals: () => ['earnings', 'withdrawals'],
 };
 
@@ -14,6 +15,14 @@ export function useEarnings() {
   return useQuery({
     queryKey: earningsKeys.summary(),
     queryFn: () => api.get('/payouts/earnings'),
+  });
+}
+
+// Daily earnings over a trailing window (calls vs gifts), for the dashboard chart.
+export function useEarningsTimeline(days) {
+  return useQuery({
+    queryKey: earningsKeys.timeline(days),
+    queryFn: () => api.get(`/payouts/earnings/timeline?days=${days}`),
   });
 }
 
