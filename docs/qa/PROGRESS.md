@@ -43,12 +43,22 @@
   hang-up releases camera. (Full multi-engine/synthetic-media run stays BLOCKED here.)
 - Founder spec persisted at [docs/MASTER.md](../MASTER.md); this tracker created.
 
-## Resume tomorrow (in order)
-1. Verify WebRTC live in two tabs (above). Fix anything observed; re-commit.
-2. Then (founder-runnable or main-session, no blocker): billing clock-boundary acceptance tests
-   (0/1/14.999/15/15.001/16/20/59/60/61s); Razorpay TEST recharge adapter once keys arrive
-   (secret → `.env`, not chat); Playwright specs (authorable; running BLOCKED here).
-3. Staging deploy only after the founder authorizes a host + hosted Postgres.
+## Verified since (committed) — automated, runnable here
+- **MASTER §7 billing acceptance** (`74c2879`): clock-boundary table 0/1/14.999/15/15.001/16/20/59/
+  60/61s (engine rounds to nearest second — documented), exact ₹0.10/s + 20% fixture (10s → ₹1.00
+  debit / host ₹0.80 / platform ₹0.20), declined-continuation → ₹0.00. Expectations hand-computed,
+  independent of engine functions. `calls.integration.test.js` now 10 tests.
+- **WebRTC signalling relay** (`045db5c`): offer/ICE reach the right peer, `from` is the
+  authenticated sender (spoof-proof), blank target dropped. Verifies the SERVER half of the media
+  path headlessly. `socket.integration.test.js` now 3 tests. Full api suite **107/107**, lint 0.
+
+## Still BLOCKED / pending (unchanged)
+- **WebRTC media half** (getUserMedia / RTCPeerConnection two-way audio/video) — needs two real
+  browsers; BLOCKED here (no Playwright + WDAC). Founder-runnable two-tab smoke on :5173.
+- **Razorpay** TEST recharge adapter — pending keys (secret → `.env`, not chat). Live money OFF.
+- **Playwright E2E** specs — authorable; running BLOCKED here.
+- **Staging deploy + deployed verification** — needs founder to authorize a host + hosted Postgres.
+- Market-research doc (needs browsing); host verification dashboard gaps.
 
 ## Remaining / not yet done
 - Razorpay real recharge adapter (pending TEST keys from founder; secret via `.env`).
