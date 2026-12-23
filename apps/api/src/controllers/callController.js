@@ -58,6 +58,14 @@ export async function getOne(req, res) {
   res.json({ call: toJsonCall(call) });
 }
 
+export async function getHistory(req, res) {
+  const { calls: rows, nextCursor } = await calls.listCallHistory(req.user.id, {
+    cursor: req.query.cursor,
+    limit: req.query.limit,
+  });
+  res.json({ calls: rows, nextCursor });
+}
+
 export async function getToken(req, res) {
   const call = await calls.getCall(req.params.id, req.user.id);
   res.json({ media: mintCallToken({ room: call.livekitRoom, identity: req.user.id }) });

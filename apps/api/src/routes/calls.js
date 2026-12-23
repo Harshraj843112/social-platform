@@ -3,6 +3,7 @@ import { requireAuth } from '../middleware/auth.js';
 import {
   postInitiate,
   getOne,
+  getHistory,
   getToken,
   postRing,
   postAccept,
@@ -18,6 +19,8 @@ import {
 export const callRouter = Router();
 
 callRouter.post('/', requireAuth, postInitiate);
+// '/history' must precede '/:id' so it is not captured as an id.
+callRouter.get('/history', requireAuth, getHistory);
 callRouter.get('/:id', requireAuth, getOne);
 callRouter.get('/:id/token', requireAuth, getToken);
 callRouter.post('/:id/ring', requireAuth, postRing);

@@ -409,3 +409,60 @@ export async function getCall(callId, viewerId) {
   }
   return call;
 }
+
+const peerSelect = { select: { id: true, displayName: true, profile: { select: { avatarUrl: true } } } };
+
+/**
+ * The signed-in user's call history (as caller or callee), newest first, keyset
+ * paginated. IDOR-safe: the WHERE restricts rows to calls this user took part in.
+ * Each row carries only the OTHER party's public fields and the money figure that
+ * belongs to the viewer — the caller sees what they PAID, the host what they
+ * EARNED (never the counterpart's amount).
+ */
+export async function listCallHistory(userId, { cursor, limit } = {}) {
+  const take = Math.min(Math.max(Math.trunc(Number(limit)) || 20, 1), 50);
+  const rows = await prisma.call.findMany({
+    where: { OR: [{ callerId: userId }, { calleeId: userId }] },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    take: take + 1,
+    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    select: {
+      id: true,
+      type: true,
+      status: true,
+      billedSeconds: true,
+      chargedMinor: true,
+      commissionPercent: true,
+      callerId: true,
+      createdAt: true,
+      endedAt: true,
+      endReason: true,
+      caller: peerSelect,
+      callee: peerSelect,
+    },
+  });
+
+  const hasMore = rows.length > take;
+  const page = hasMore ? rows.slice(0, take) : rows;
+  const calls = page.map((row) => {
+    const isCaller = row.callerId === userId;
+    const other = isCaller ? row.callee : row.caller;
+    const charged = Number(row.chargedMinor);
+    const amountMinor = isCaller
+      ? charged // what the caller paid
+      : splitEarning(charged, Number(row.commissionPercent)).hostMinor; // what the host earned
+    return {
+      id: row.id,
+      type: row.type,
+      status: row.status,
+      billedSeconds: row.billedSeconds,
+      direction: isCaller ? 'paid' : 'earned',
+      amountMinor,
+      createdAt: row.createdAt,
+      endedAt: row.endedAt,
+      endReason: row.endReason,
+      peer: { id: other.id, displayName: other.displayName, avatarUrl: other.profile?.avatarUrl ?? null },
+    };
+  });
+  return { calls, nextCursor: hasMore ? page[page.length - 1].id : null };
+}
