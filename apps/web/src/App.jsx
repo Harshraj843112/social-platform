@@ -9,6 +9,7 @@ import DiscoveryPage from './features/discovery/DiscoveryPage.jsx';
 import MatchesPage from './features/matches/MatchesPage.jsx';
 import ChatPage from './features/chat/ChatPage.jsx';
 import CallHistoryPage from './features/calls/CallHistoryPage.jsx';
+import SettingsPage from './features/settings/SettingsPage.jsx';
 import EarningsPage from './features/earnings/EarningsPage.jsx';
 import ProfilePage from './features/profile/ProfilePage.jsx';
 import ReferralPage from './features/referral/ReferralPage.jsx';
@@ -117,6 +118,14 @@ export default function App() {
         element={
           <RequireAuth>
             <EarningsPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/settings"
+        element={
+          <RequireAuth>
+            <SettingsPage />
           </RequireAuth>
         }
       />

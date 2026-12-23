@@ -115,6 +115,8 @@ model Profile {
   verificationStatus VerificationStatus @default(UNVERIFIED)
   isAvailable        Boolean            @default(false) // a verified host open to receive calls
   verificationRequestedAt DateTime? // when the user applied to become a verified host
+  discoverable       Boolean            @default(true) // opt out of the discovery listing
+  showOnlineStatus   Boolean            @default(true) // let others see your online / last-seen
   createdAt          DateTime           @default(now())
   updatedAt          DateTime           @updatedAt
 }

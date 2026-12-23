@@ -42,7 +42,8 @@ export async function getDiscovery(req, res) {
     avatarUrl: user.profile?.avatarUrl ?? null,
     verificationStatus: user.profile?.verificationStatus ?? 'UNVERIFIED',
     isAvailable: user.profile?.isAvailable ?? false, // verified host open to calls
-    lastSeenAt: user.lastSeenAt, // presence only; client derives the online dot
+    // Presence only when the member allows it; a privacy opt-out hides online/last-seen.
+    lastSeenAt: (user.profile?.showOnlineStatus ?? true) ? user.lastSeenAt : null,
     isPremium: Boolean(user.premiumUntil) && new Date(user.premiumUntil).getTime() > Date.now(),
   }));
 

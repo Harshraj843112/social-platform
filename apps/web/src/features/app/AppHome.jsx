@@ -97,6 +97,12 @@ export default function AppHome() {
             >
               {t('nav.support')}
             </Link>
+            <Link
+              to="/settings"
+              className="flex w-full items-center justify-center rounded-xl border border-primary px-4 py-2.5 text-sm font-medium text-primary transition-colors hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              {t('nav.settings')}
+            </Link>
             {user?.role === 'ADMIN' && (
               <Link
                 to="/admin"

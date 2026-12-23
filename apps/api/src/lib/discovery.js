@@ -23,6 +23,7 @@ export async function findDiscoverableUsers(viewerId, filter) {
   const onlineSince = new Date(Date.now() - DEFAULT_ONLINE_WINDOW_SECONDS * 1000);
 
   const profileWhere = {
+    discoverable: true, // respect the privacy opt-out; always applied
     ...(gender ? { gender } : {}),
     ...(city ? { city } : {}),
     ...(languages?.length ? { languages: { hasSome: languages } } : {}),
@@ -65,6 +66,7 @@ export async function findDiscoverableUsers(viewerId, filter) {
           avatarUrl: true,
           verificationStatus: true,
           isAvailable: true,
+          showOnlineStatus: true, // when false, the controller hides presence
         },
       },
     },

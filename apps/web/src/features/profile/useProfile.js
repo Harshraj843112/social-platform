@@ -22,3 +22,11 @@ export function useUpdateProfile() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: profileKeys.me() }),
   });
 }
+
+// Self-service account deletion (soft delete on the server). The caller clears
+// the local session and redirects once this resolves.
+export function useDeleteAccount() {
+  return useMutation({
+    mutationFn: () => api.del('/profile/me'),
+  });
+}

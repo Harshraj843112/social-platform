@@ -63,4 +63,6 @@ export const profileUpdateSchema = z.object({
   city: z.string().trim().max(80).optional(),
   languages: z.array(z.string().trim().max(40)).max(20, 'Too many languages.').optional(),
   interests: z.array(z.string().trim().max(40)).max(30, 'Too many interests.').optional(),
+  discoverable: z.boolean().optional(), // privacy: opt out of the discovery listing
+  showOnlineStatus: z.boolean().optional(), // privacy: hide online / last-seen from others
 });

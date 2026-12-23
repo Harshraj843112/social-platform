@@ -2,6 +2,7 @@ import { prisma } from '../lib/prisma.js';
 import { profileUpdateSchema } from '@social-platform/shared';
 import { httpError } from '../middleware/error.js';
 import { parseBody } from '../lib/validate.js';
+import { deleteOwnAccount } from '../lib/account.js';
 
 // Profile of the authenticated user. Every query is scoped to req.user.id (set
 // by requireAuth), never an id from the request body, so one user can never read
@@ -20,4 +21,12 @@ export async function updateMyProfile(req, res) {
     data,
   });
   res.json({ profile });
+}
+
+// Self-service account deletion (soft delete; see lib/account.js). Scoped to the
+// authed user, so one user can never delete another. The client clears its
+// session afterwards; the server has already revoked every refresh session.
+export async function deleteMyAccount(req, res) {
+  await deleteOwnAccount(req.user.id);
+  res.status(204).end();
 }
