@@ -67,6 +67,8 @@ export async function findDiscoverableUsers(viewerId, filter) {
           verificationStatus: true,
           isAvailable: true,
           showOnlineStatus: true, // when false, the controller hides presence
+          audioRatePerMinuteMinor: true, // a host's own rate (null = platform default)
+          videoRatePerMinuteMinor: true,
         },
       },
     },

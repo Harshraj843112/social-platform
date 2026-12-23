@@ -297,3 +297,34 @@ test('declined paid continuation: hanging up at the consent prompt debits ₹0.0
   });
   assert.equal(paidSegments, 0);
 });
+
+test("a host's own rate is snapshotted onto the call, with fallback and bounds guard", { skip }, async () => {
+  const caller = await mkUser(100000);
+  const host = await mkUser(0, 'HOST');
+  const plainHost = await mkUser(0, 'HOST'); // no custom rate → platform default
+
+  // Host sets a VIDEO rate within bounds; leaves AUDIO on the default.
+  await prisma.profile.update({
+    where: { userId: host.id },
+    data: { videoRatePerMinuteMinor: 4000 },
+  });
+
+  const videoCall = await calls.initiateCall({ callerId: caller.id, calleeId: host.id, type: 'VIDEO' });
+  assert.equal(Number(videoCall.pricePerMinuteMinor), 4000, 'video uses the host rate');
+
+  // Default-audio call to the plain host captures the platform default for AUDIO.
+  const defaultAudioCall = await calls.initiateCall({ callerId: caller.id, calleeId: plainHost.id, type: 'AUDIO' });
+  const defaultAudio = Number(defaultAudioCall.pricePerMinuteMinor);
+
+  // The rate-setting host has no AUDIO rate → same default.
+  const hostAudioCall = await calls.initiateCall({ callerId: caller.id, calleeId: host.id, type: 'AUDIO' });
+  assert.equal(Number(hostAudioCall.pricePerMinuteMinor), defaultAudio, 'audio falls back to the default');
+
+  // Defence in depth: an out-of-bounds value stored directly is ignored at snapshot time.
+  await prisma.profile.update({
+    where: { userId: host.id },
+    data: { audioRatePerMinuteMinor: 999999 }, // above HOST_RATE_BOUNDS.maxMinor
+  });
+  const guardedCall = await calls.initiateCall({ callerId: caller.id, calleeId: host.id, type: 'AUDIO' });
+  assert.equal(Number(guardedCall.pricePerMinuteMinor), defaultAudio, 'an out-of-bounds rate is ignored');
+});

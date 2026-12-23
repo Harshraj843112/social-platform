@@ -104,6 +104,15 @@ export const DEFAULT_SETTINGS = Object.freeze({
  * and there is no bonus/promo credit (no separate money path). `popular` marks
  * the one highlighted in the UI. Keep them sorted ascending.
  */
+/**
+ * Bounds for a host's own per-minute call rate (integer minor units). A rate must
+ * be within these bounds; null means "use the platform default for that type".
+ * The floor keeps a rate meaningful; the cap protects callers from an extreme
+ * surprise rate (the rate is always disclosed before the paid phase, with a free
+ * trial and explicit consent).
+ */
+export const HOST_RATE_BOUNDS = Object.freeze({ minMinor: 100, maxMinor: 100000 }); // ₹1 – ₹1000 / min
+
 export const RECHARGE_PLANS = Object.freeze([
   { amountMinor: 10000 }, // ₹100
   { amountMinor: 30000 }, // ₹300

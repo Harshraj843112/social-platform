@@ -1,6 +1,15 @@
 import { z } from 'zod';
-import { ROLES, MINIMUM_AGE_YEARS } from './constants.js';
+import { ROLES, MINIMUM_AGE_YEARS, HOST_RATE_BOUNDS } from './constants.js';
 import { isAdult } from './age.js';
+
+// A host's per-minute rate: an integer within bounds, or null to use the default.
+const hostRateField = z
+  .number()
+  .int('A rate must be a whole number of paise.')
+  .min(HOST_RATE_BOUNDS.minMinor, 'That rate is below the allowed minimum.')
+  .max(HOST_RATE_BOUNDS.maxMinor, 'That rate is above the allowed maximum.')
+  .nullable()
+  .optional();
 
 // Validation schemas shared by the API (request validation) and the web app
 // (form validation) so a rule is defined once. Pure Zod — no native deps.
@@ -65,4 +74,8 @@ export const profileUpdateSchema = z.object({
   interests: z.array(z.string().trim().max(40)).max(30, 'Too many interests.').optional(),
   discoverable: z.boolean().optional(), // privacy: opt out of the discovery listing
   showOnlineStatus: z.boolean().optional(), // privacy: hide online / last-seen from others
+  // A host's own per-minute rates (minor units). null clears it back to the
+  // platform default; a number must be within HOST_RATE_BOUNDS.
+  audioRatePerMinuteMinor: hostRateField,
+  videoRatePerMinuteMinor: hostRateField,
 });

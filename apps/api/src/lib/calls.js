@@ -9,6 +9,7 @@ import {
   applyDelta,
   LEDGER_TYPES,
   LEDGER_BUCKETS,
+  HOST_RATE_BOUNDS,
 } from '@social-platform/shared';
 import { prisma } from './prisma.js';
 import { httpError } from '../middleware/error.js';
@@ -53,13 +54,38 @@ async function loadCall(callId, tx = prisma) {
   return call;
 }
 
-/** Snapshot the live pricing/commission/trial rules for a new call. */
-async function callSnapshot(type) {
+/**
+ * Snapshot the live pricing/commission/trial rules for a new call. If the callee
+ * (the host being called) has set their own per-minute rate for this call type,
+ * and it is within the allowed bounds, that overrides the platform default. The
+ * snapshot is stored on the Call, so a later change to the host's rate or the
+ * platform default never alters an in-flight or past call.
+ */
+async function callSnapshot(type, calleeId) {
   const s = await getSettings();
-  const pricePerMinuteMinor =
+  const defaultPrice =
     type === 'VIDEO'
       ? Number(s['calling.videoPricePerMinuteMinor'])
       : Number(s['calling.audioPricePerMinuteMinor']);
+
+  let pricePerMinuteMinor = defaultPrice;
+  if (calleeId) {
+    const profile = await prisma.profile.findUnique({
+      where: { userId: calleeId },
+      select: { audioRatePerMinuteMinor: true, videoRatePerMinuteMinor: true },
+    });
+    const hostRate =
+      type === 'VIDEO' ? profile?.videoRatePerMinuteMinor : profile?.audioRatePerMinuteMinor;
+    // Re-check the bounds here too (defence in depth) — never trust a stored value blindly.
+    if (
+      hostRate != null &&
+      hostRate >= HOST_RATE_BOUNDS.minMinor &&
+      hostRate <= HOST_RATE_BOUNDS.maxMinor
+    ) {
+      pricePerMinuteMinor = hostRate;
+    }
+  }
+
   return {
     pricePerMinuteMinor,
     commissionPercent: Number(s['commission.platformPercent']),
@@ -250,7 +276,7 @@ export async function initiateCall({ callerId, calleeId, type = 'AUDIO' }) {
   });
   if (blocked) throw httpError(403, 'BLOCKED', 'You cannot call this user.');
 
-  const snap = await callSnapshot(type);
+  const snap = await callSnapshot(type, calleeId);
   const call = await prisma.call.create({
     data: {
       callerId,
