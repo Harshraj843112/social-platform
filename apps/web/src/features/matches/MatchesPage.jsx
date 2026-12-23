@@ -1,8 +1,52 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, Skeleton, EmptyState } from '@social-platform/ui';
 import { useT } from '../../lib/i18n.js';
-import { useMatches } from '../discovery/useSocial.js';
+import { useMatches, useUnmatch } from '../discovery/useSocial.js';
 import ProfileCard from '../discovery/ProfileCard.jsx';
+
+// A match card with an Unmatch action (two-step confirm). Unmatch dissolves the
+// pairing on both sides; the server removes both likes.
+function MatchItem({ profile }) {
+  const t = useT();
+  const unmatch = useUnmatch();
+  const [confirming, setConfirming] = useState(false);
+  return (
+    <div className="space-y-2">
+      <ProfileCard profile={profile} actions={false} />
+      {confirming ? (
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            className="flex-1"
+            onClick={() => setConfirming(false)}
+            disabled={unmatch.isPending}
+          >
+            {t('common.cancel')}
+          </Button>
+          <Button
+            size="sm"
+            className="flex-1 bg-error text-white hover:bg-error/90"
+            loading={unmatch.isPending}
+            onClick={() => unmatch.mutate(profile.id)}
+          >
+            {t('matches.unmatchConfirm')}
+          </Button>
+        </div>
+      ) : (
+        <Button
+          variant="outline"
+          size="sm"
+          className="w-full border-error/50 text-error hover:bg-error/5"
+          onClick={() => setConfirming(true)}
+        >
+          {t('matches.unmatch')}
+        </Button>
+      )}
+    </div>
+  );
+}
 
 // People who liked you back. Cursor-paginated; cards render without actions
 // (you already matched) — a "Message" action arrives with chat in a later phase.
@@ -62,7 +106,7 @@ export default function MatchesPage() {
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
               {matches.map((profile) => (
-                <ProfileCard key={profile.id} profile={profile} actions={false} />
+                <MatchItem key={profile.id} profile={profile} />
               ))}
             </div>
             {hasNextPage && (

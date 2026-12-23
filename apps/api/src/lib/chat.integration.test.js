@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { prisma } from './prisma.js';
 import { dbAvailable } from '../test-helpers/db.js';
 import * as chat from './chat.js';
+import { unmatchUser } from './social.js';
 
 // Live integration tests for the 1:1 chat DB layer. They run against the real
 // database when it is reachable, and SKIP cleanly when it is not, so the suite
@@ -197,4 +198,63 @@ test('markRead marks only messages to the caller, returns peerId, second call is
     where: { conversationId, senderId: a.id },
   });
   assert.equal(aOwn.readAt, null);
+});
+
+test('mute is per-participant: only the muter sees the conversation muted', { skip }, async () => {
+  const a = await mkUser();
+  const b = await mkUser();
+  const { conversationId } = await chat.sendMessage(a.id, b.id, 'hi');
+
+  // Default: not muted for either side.
+  let aInbox = await chat.listConversations(a.id, {});
+  assert.equal(aInbox.conversations.find((c) => c.id === conversationId).muted, false);
+
+  // A mutes; only A sees it muted, B still unmuted.
+  const muted = await chat.setConversationMuted(conversationId, a.id, true);
+  assert.equal(muted.muted, true);
+  aInbox = await chat.listConversations(a.id, {});
+  const bInbox = await chat.listConversations(b.id, {});
+  assert.equal(aInbox.conversations.find((c) => c.id === conversationId).muted, true);
+  assert.equal(bInbox.conversations.find((c) => c.id === conversationId).muted, false);
+
+  // A unmutes.
+  await chat.setConversationMuted(conversationId, a.id, false);
+  aInbox = await chat.listConversations(a.id, {});
+  assert.equal(aInbox.conversations.find((c) => c.id === conversationId).muted, false);
+});
+
+test('muting a conversation you are not part of is a 404 (IDOR-safe)', { skip }, async () => {
+  const a = await mkUser();
+  const b = await mkUser();
+  const stranger = await mkUser();
+  const { conversationId } = await chat.sendMessage(a.id, b.id, 'hi');
+  await assertHttp(
+    () => chat.setConversationMuted(conversationId, stranger.id, true),
+    404,
+    'CONVERSATION_NOT_FOUND',
+  );
+});
+
+test('unmatch removes both likes so neither side remains a match; idempotent', { skip }, async () => {
+  const a = await mkUser();
+  const b = await mkUser();
+  await prisma.like.create({ data: { likerId: a.id, likedId: b.id } });
+  await prisma.like.create({ data: { likerId: b.id, likedId: a.id } });
+
+  const result = await unmatchUser(a.id, b.id);
+  assert.equal(result.unmatched, true);
+
+  const remaining = await prisma.like.count({
+    where: {
+      OR: [
+        { likerId: a.id, likedId: b.id },
+        { likerId: b.id, likedId: a.id },
+      ],
+    },
+  });
+  assert.equal(remaining, 0, 'both likes are gone');
+
+  // Idempotent: unmatching again does not throw.
+  const again = await unmatchUser(a.id, b.id);
+  assert.equal(again.unmatched, true);
 });

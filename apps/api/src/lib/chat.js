@@ -105,9 +105,22 @@ export async function listConversations(userId, { cursor, limit } = {}) {
         : null,
       lastMessageAt: c.lastMessageAt,
       unreadCount: unreadByConvo.get(c.id) ?? 0,
+      muted: c.userAId === userId ? c.userAMuted : c.userBMuted, // the caller's own mute state
     };
   });
   return { conversations, nextCursor: hasMore ? page[page.length - 1].id : null };
+}
+
+/**
+ * Mute or unmute a conversation for the CALLER only (silences their alerts; it
+ * never affects delivery or the other participant). IDOR-safe: 404 unless the
+ * caller is a participant. Idempotent. Returns the caller's new mute state.
+ */
+export async function setConversationMuted(conversationId, userId, muted) {
+  const convo = await loadParticipantConversation(conversationId, userId);
+  const field = convo.userAId === userId ? 'userAMuted' : 'userBMuted';
+  await prisma.conversation.update({ where: { id: conversationId }, data: { [field]: muted } });
+  return { muted };
 }
 
 /**

@@ -438,6 +438,8 @@ model Conversation {
   userBId       String
   userB         User      @relation("ConvoUserB", fields: [userBId], references: [id], onDelete: Cascade)
   lastMessageAt DateTime  @default(now())
+  userAMuted    Boolean   @default(false) // userA muted this conversation's alerts
+  userBMuted    Boolean   @default(false) // userB muted this conversation's alerts
   createdAt     DateTime  @default(now())
 
   messages Message[]

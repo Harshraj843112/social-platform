@@ -30,6 +30,17 @@ export function useBlock() {
   });
 }
 
+export function useUnmatch() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (targetUserId) => api.del(`/social/matches/${encodeURIComponent(targetUserId)}`),
+    onSuccess: () => {
+      // The pair is no longer a match, so refresh the matches list.
+      queryClient.invalidateQueries({ queryKey: matchKeys.list() });
+    },
+  });
+}
+
 export function useReport() {
   return useMutation({
     mutationFn: ({ targetUserId, reason, note }) =>

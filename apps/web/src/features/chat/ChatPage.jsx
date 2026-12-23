@@ -10,6 +10,7 @@ import {
   useMessages,
   useSendMessage,
   useMarkRead,
+  useMuteConversation,
   chatKeys,
   prependMessage,
   markThreadReadInCache,
@@ -128,8 +129,9 @@ function ConversationList({ query, conversations, activeId }) {
               <Avatar src={c.peer?.avatarUrl} name={c.peer?.displayName} size={44} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="truncate text-sm font-semibold text-ink">
-                    {c.peer?.displayName ?? t('chat.someone')}
+                  <span className="flex min-w-0 items-center gap-1 truncate text-sm font-semibold text-ink">
+                    {c.muted && <span aria-hidden="true" title={t('chat.muted')}>🔕</span>}
+                    <span className="truncate">{c.peer?.displayName ?? t('chat.someone')}</span>
                   </span>
                   <span className="shrink-0 text-[11px] text-ink opacity-50">
                     {timeLabel(c.lastMessageAt)}
@@ -188,6 +190,8 @@ function Thread({ conversationId, convo }) {
   } = useMessages(conversationId);
   const send = useSendMessage();
   const markRead = useMarkRead();
+  const mute = useMuteConversation();
+  const muted = Boolean(convo?.muted);
 
   const [peerTyping, setPeerTyping] = useState(false);
   const bottomRef = useRef(null);
@@ -264,13 +268,25 @@ function Thread({ conversationId, convo }) {
         </button>
         <Avatar src={peer?.avatarUrl} name={peer?.displayName} size={36} />
         <div className="min-w-0">
-          <div className="truncate text-sm font-semibold text-ink">
-            {peer?.displayName ?? t('chat.conversation')}
+          <div className="flex items-center gap-1.5">
+            <span className="truncate text-sm font-semibold text-ink">
+              {peer?.displayName ?? t('chat.conversation')}
+            </span>
+            {muted && <span aria-hidden="true" title={t('chat.muted')}>🔕</span>}
           </div>
           <div className="text-[11px] text-ink opacity-50">
             {peerTyping ? t('chat.typing') : peer?.age != null ? `${peer.age}` : ''}
           </div>
         </div>
+        <button
+          type="button"
+          onClick={() => mute.mutate({ conversationId, muted: !muted })}
+          disabled={mute.isPending}
+          aria-pressed={muted}
+          className="ml-auto rounded-lg px-2 py-1 text-xs font-medium text-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50"
+        >
+          {muted ? t('chat.unmute') : t('chat.mute')}
+        </button>
       </header>
 
       <div className="flex-1 overflow-y-auto px-3 py-3">

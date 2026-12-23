@@ -5,6 +5,7 @@ import { safeNotify } from '../lib/notifications.js';
 import {
   likeUser,
   unlikeUser,
+  unmatchUser,
   listMatches,
   blockUser,
   unblockUser,
@@ -41,6 +42,10 @@ export async function postLike(req, res) {
 
 export async function deleteLike(req, res) {
   res.json(await unlikeUser(req.user.id, req.params.userId));
+}
+
+export async function deleteMatch(req, res) {
+  res.json(await unmatchUser(req.user.id, req.params.userId));
 }
 
 export async function getMatches(req, res) {

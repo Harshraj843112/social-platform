@@ -15,6 +15,8 @@ const sendSchema = z.object({
 
 const openSchema = z.object({ userId: z.string().trim().min(1) });
 
+const muteSchema = z.object({ muted: z.boolean() });
+
 export async function getConversations(req, res) {
   const { cursor, limit } = req.query;
   res.json(await chat.listConversations(req.user.id, { cursor, limit }));
@@ -39,6 +41,11 @@ export async function postMessage(req, res) {
     message: { ...result.message, mine: false },
   });
   res.status(201).json({ conversationId: result.conversationId, message: result.message });
+}
+
+export async function postMute(req, res) {
+  const { muted } = parseBody(muteSchema, req.body);
+  res.json(await chat.setConversationMuted(req.params.id, req.user.id, muted));
 }
 
 export async function postRead(req, res) {

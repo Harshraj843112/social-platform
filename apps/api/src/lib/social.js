@@ -53,6 +53,24 @@ export async function unlikeUser(likerId, likedId) {
 }
 
 /**
+ * Unmatch: dissolve the pairing with another user by removing BOTH like rows in
+ * one transaction, so neither side remains a match and a later re-like does not
+ * silently re-create the match from a lingering like. Scoped to the acting user;
+ * idempotent (unmatching a non-match is a no-op).
+ */
+export async function unmatchUser(userId, otherId) {
+  await prisma.like.deleteMany({
+    where: {
+      OR: [
+        { likerId: userId, likedId: otherId },
+        { likerId: otherId, likedId: userId },
+      ],
+    },
+  });
+  return { unmatched: true };
+}
+
+/**
  * Mutual matches for a user: people the user liked who also liked the user back,
  * excluding anyone blocked either way and non-ACTIVE accounts. Newest-like first,
  * keyset-paginated by the Like id. Public shape only (age, never DOB).

@@ -88,3 +88,14 @@ export function useMarkRead() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: chatKeys.conversations() }),
   });
 }
+
+// Mute / unmute a conversation for me only (silences my alerts; delivery and the
+// other person are unaffected). Refreshes the inbox so the muted indicator updates.
+export function useMuteConversation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ conversationId, muted }) =>
+      api.patch(`/chat/conversations/${conversationId}/mute`, { muted }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: chatKeys.conversations() }),
+  });
+}

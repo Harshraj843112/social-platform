@@ -3,6 +3,7 @@ import { requireAuth } from '../middleware/auth.js';
 import {
   postLike,
   deleteLike,
+  deleteMatch,
   getMatches,
   postBlock,
   deleteBlock,
@@ -14,6 +15,7 @@ export const socialRouter = Router();
 
 socialRouter.post('/likes', requireAuth, postLike);
 socialRouter.delete('/likes/:userId', requireAuth, deleteLike);
+socialRouter.delete('/matches/:userId', requireAuth, deleteMatch);
 socialRouter.get('/matches', requireAuth, getMatches);
 socialRouter.post('/blocks', requireAuth, postBlock);
 socialRouter.delete('/blocks/:userId', requireAuth, deleteBlock);
