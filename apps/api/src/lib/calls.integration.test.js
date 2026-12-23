@@ -214,3 +214,86 @@ test('free-trial time is not billable', { skip }, async () => {
   assert.equal(res.status, CALL_STATES.FREE_TRIAL);
   assert.equal(await purchased(caller.id), 100000);
 });
+
+// ---------------------------------------------------------------------------
+// MASTER spec §7 — billing acceptance. Each expected amount is computed BY HAND
+// here (independently of the engine's own functions), then asserted against the
+// engine. Fixture price is fixed at ₹6.00/min = 600 paise/min = ₹0.10/paid-second
+// so the arithmetic is exact.
+// ---------------------------------------------------------------------------
+
+// Observed rounding rule (documented, not assumed): the engine rounds paid time to
+// the nearest whole second (billableSecondsFromSegments → Math.round(ms/1000)), so
+// 14.999s bills as 15, 15.001s as 15, and 0.5s as 1. This is slightly generous vs
+// flooring; it is the approved behaviour these cases lock in.
+test('clock boundaries: paid seconds round to nearest, charged at ₹0.10/s', { skip }, async () => {
+  const PRICE = 600; // paise per minute = ₹0.10 per second
+  const cases = [
+    [0, 0],
+    [1000, 1],
+    [14_999, 15],
+    [15_000, 15],
+    [15_001, 15],
+    [16_000, 16],
+    [20_000, 20],
+    [59_000, 59],
+    [60_000, 60],
+    [61_000, 61],
+  ];
+  for (const [ms, expectedSeconds] of cases) {
+    const caller = await mkUser(1_000_000); // amply funded so affordability never caps
+    const host = await mkUser(0, 'HOST');
+    const call = await toPaidActive(caller.id, host.id);
+    await prisma.call.update({ where: { id: call.id }, data: { pricePerMinuteMinor: BigInt(PRICE) } });
+    const start = await paidSegmentStartMs(call.id);
+
+    await calls.chargeTick(call.id, new Date(start + ms));
+
+    const fresh = await prisma.call.findUnique({ where: { id: call.id } });
+    const expectedMinor = Math.round((PRICE * expectedSeconds) / 60); // computed independently
+    assert.equal(fresh.billedSeconds, expectedSeconds, `${ms}ms → ${expectedSeconds}s`);
+    assert.equal(Number(fresh.chargedMinor), expectedMinor, `${ms}ms → ${expectedMinor} paise`);
+  }
+});
+
+test('exact fixture: 10 paid seconds debits ₹1.00, host +₹0.80, platform +₹0.20', { skip }, async () => {
+  const caller = await mkUser(100_000); // ₹1000, so 10s is affordable
+  const host = await mkUser(0, 'HOST');
+  const call = await toPaidActive(caller.id, host.id);
+  // ₹0.10/paid-second, 20% platform commission.
+  await prisma.call.update({
+    where: { id: call.id },
+    data: { pricePerMinuteMinor: BigInt(600), commissionPercent: 20 },
+  });
+  const start = await paidSegmentStartMs(call.id);
+
+  await calls.chargeTick(call.id, new Date(start + 10_000)); // exactly 10 paid seconds
+  const settled = await calls.endCall(call.id, 'DONE');
+
+  // Hand-computed, independent of the engine: 10s × ₹0.10 = ₹1.00 = 100 paise.
+  // Platform keeps 20% = 20 paise; host receives the remaining 80 paise.
+  assert.equal(settled.billedSeconds, 10);
+  assert.equal(Number(settled.chargedMinor), 100);
+  assert.equal(await purchased(caller.id), 100_000 - 100); // caller debited exactly ₹1.00
+  assert.equal(await earnings(host.id), 80); // host +₹0.80 (platform keeps ₹0.20)
+});
+
+test('declined paid continuation: hanging up at the consent prompt debits ₹0.00', { skip }, async () => {
+  const caller = await mkUser(100_000);
+  const host = await mkUser(0, 'HOST');
+  let call = await calls.initiateCall({ callerId: caller.id, calleeId: host.id });
+  call = await calls.ringCall(call.id);
+  call = await calls.acceptCall(call.id);
+  call = await calls.connectCall(call.id); // FREE_TRIAL
+  call = await calls.expireTrial(call.id); // AWAITING_PAID_CONSENT — paid time never started
+  const ended = await calls.endCall(call.id, 'DECLINED_PAID'); // caller declines to continue
+
+  assert.equal(ended.status, CALL_STATES.SETTLED);
+  assert.equal(Number(ended.chargedMinor), 0); // nothing billed for a declined continuation
+  assert.equal(await purchased(caller.id), 100_000); // caller's balance untouched
+  assert.equal(await earnings(host.id), 0);
+  const paidSegments = await prisma.callSegment.count({
+    where: { callId: call.id, state: CALL_STATES.PAID_ACTIVE },
+  });
+  assert.equal(paidSegments, 0);
+});
