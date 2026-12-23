@@ -128,6 +128,65 @@ test('socket signalling: incoming → accepted → ended reach the right partici
   }
 });
 
+test('webrtc signalling relay: offer reaches the peer and carries the authenticated sender', { skip }, async () => {
+  const caller = await mkUser(0);
+  const callee = await mkUser(0);
+
+  const app = createApp();
+  const server = app.listen(0);
+  await once(server, 'listening');
+  setupSocket(server);
+  const { port } = server.address();
+  const base = `http://127.0.0.1:${port}`;
+
+  const callerToken = signAccessToken({ id: caller.id, role: caller.role }, SECRET, 300);
+  const calleeToken = signAccessToken({ id: callee.id, role: callee.role }, SECRET, 300);
+  const callerSock = ioClient(base, { auth: { token: callerToken }, transports: ['websocket'] });
+  const calleeSock = ioClient(base, { auth: { token: calleeToken }, transports: ['websocket'] });
+
+  try {
+    await Promise.all([once(callerSock, 'connect'), once(calleeSock, 'connect')]);
+
+    // Caller sends an offer to the callee — and tries to spoof `from`.
+    const offerP = waitFor(calleeSock, 'rtc:offer');
+    callerSock.emit('rtc:offer', {
+      toUserId: callee.id,
+      callId: 'call_demo',
+      sdp: { type: 'offer', sdp: 'v=0...' },
+      from: 'spoofed-id', // must be ignored
+    });
+    const offer = await offerP;
+    assert.equal(offer.callId, 'call_demo');
+    assert.equal(offer.sdp.type, 'offer');
+    assert.equal(offer.from, caller.id); // the server stamps the REAL sender, not the payload
+    assert.notEqual(offer.from, 'spoofed-id');
+
+    // An ICE candidate relays back the other way with the authenticated `from`.
+    const iceP = waitFor(callerSock, 'rtc:ice');
+    calleeSock.emit('rtc:ice', {
+      toUserId: caller.id,
+      callId: 'call_demo',
+      candidate: { candidate: 'candidate:1 ...' },
+    });
+    const ice = await iceP;
+    assert.equal(ice.from, callee.id);
+    assert.ok(ice.candidate);
+
+    // A relay with no/blank target is dropped (no crash, nothing delivered).
+    let leaked = false;
+    callerSock.once('rtc:answer', () => {
+      leaked = true;
+    });
+    calleeSock.emit('rtc:answer', { toUserId: '', sdp: { type: 'answer' } });
+    await new Promise((r) => setTimeout(r, 150));
+    assert.equal(leaked, false);
+  } finally {
+    callerSock.close();
+    calleeSock.close();
+    await new Promise((r) => server.close(r));
+  }
+});
+
 test('socket handshake rejects a missing/invalid token', { skip }, async () => {
   const app = createApp();
   const server = app.listen(0);
