@@ -5,8 +5,11 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  // Neon pooled (pgbouncer) endpoint is in DATABASE_URL for app runtime; Prisma
+  // Migrate needs the direct (unpooled) endpoint, supplied via DIRECT_URL.
+  directUrl = env("DIRECT_URL")
 }
 
 /// Admin-editable business rules (pricing, commission, free-trial, limits).
