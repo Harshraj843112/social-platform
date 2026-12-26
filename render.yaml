@@ -1,0 +1,44 @@
+# Render Blueprint — one free web service that runs the Express API and serves
+# the built React app on the SAME origin (so live calls / Socket.IO and the REST
+# API share one URL). The database is Neon Postgres: set DATABASE_URL and
+# DIRECT_URL as secret env vars in the Render dashboard (sync: false below).
+#
+# First deploy: Render dashboard -> New -> Blueprint -> pick the
+# Harshraj843112/social-platform repo -> it reads this file -> fill the env vars
+# marked "sync: false" -> Apply. See docs/DEPLOY.md for the click-by-click guide.
+services:
+  - type: web
+    name: social-platform
+    runtime: node
+    plan: free
+    region: singapore
+    # --prod=false forces dev deps (vite, prisma CLI) to install even though
+    # NODE_ENV=production, so the web build and prisma generate can run.
+    buildCommand: >-
+      corepack enable &&
+      pnpm install --frozen-lockfile --prod=false &&
+      pnpm --filter @social-platform/web build &&
+      pnpm --filter @social-platform/api exec prisma generate
+    # Apply any pending migrations to Neon (idempotent), then start the server.
+    startCommand: >-
+      pnpm --filter @social-platform/api exec prisma migrate deploy &&
+      node apps/api/src/server.js
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      # --- secrets: set these in the Render dashboard, never commit them ---
+      - key: DATABASE_URL # Neon pooled connection string (app runtime)
+        sync: false
+      - key: DIRECT_URL # Neon direct connection string (migrations)
+        sync: false
+      - key: ACCESS_TOKEN_SECRET # random 32+ char string
+        sync: false
+      # --- optional: Google sign-in. Leave unset to disable it ---
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: VITE_GOOGLE_CLIENT_ID # must match GOOGLE_CLIENT_ID (baked at build)
+        sync: false

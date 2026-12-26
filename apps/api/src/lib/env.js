@@ -26,6 +26,13 @@ const EnvSchema = z.object({
   GOOGLE_CLIENT_ID: z.string().optional(),
 });
 
+// On Render the service's public URL is injected as RENDER_EXTERNAL_URL. The web
+// app is served from that same origin, so use it as the CORS origin when one was
+// not set explicitly — no manual wiring needed after the first deploy.
+if (!process.env.CORS_ORIGIN && process.env.RENDER_EXTERNAL_URL) {
+  process.env.CORS_ORIGIN = process.env.RENDER_EXTERNAL_URL;
+}
+
 const parsed = EnvSchema.safeParse(process.env);
 
 if (!parsed.success) {
