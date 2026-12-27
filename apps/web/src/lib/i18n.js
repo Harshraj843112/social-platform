@@ -8,6 +8,10 @@ import { usePrefs } from '../stores/prefs.js';
 const DICT = {
   en: {
     'nav.browse': 'Browse people',
+    'nav.home': 'Home',
+    'nav.discover': 'Discover',
+    'nav.matchesShort': 'Matches',
+    'nav.profileShort': 'Profile',
     'nav.matches': 'Your matches',
     'nav.messages': 'Messages',
     'nav.wallet': 'Open wallet',
@@ -23,6 +27,7 @@ const DICT = {
     'home.greeting': 'Hi',
     'home.signedIn': 'Welcome back',
     'home.browseHint': 'Find verified people to chat, call and connect with — right now.',
+    'home.quickAccess': 'Quick access',
     'prefs.theme': 'Theme',
     'prefs.language': 'Language',
     'theme.light': 'Light',
@@ -251,6 +256,10 @@ const DICT = {
   },
   hi: {
     'nav.browse': 'लोगों को देखें',
+    'nav.home': 'होम',
+    'nav.discover': 'खोजें',
+    'nav.matchesShort': 'मैच',
+    'nav.profileShort': 'प्रोफ़ाइल',
     'nav.matches': 'आपके मैच',
     'nav.messages': 'संदेश',
     'nav.wallet': 'वॉलेट खोलें',
@@ -266,6 +275,7 @@ const DICT = {
     'home.greeting': 'नमस्ते',
     'home.signedIn': 'वापसी पर स्वागत है',
     'home.browseHint': 'अभी वेरिफाइड लोगों से जुड़ें — चैट करें, कॉल करें और बात करें।',
+    'home.quickAccess': 'त्वरित पहुँच',
     'prefs.theme': 'थीम',
     'prefs.language': 'भाषा',
     'theme.light': 'लाइट',

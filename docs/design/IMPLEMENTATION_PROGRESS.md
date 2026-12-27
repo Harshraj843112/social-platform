@@ -38,13 +38,18 @@ structure, a11y semantics, functional regression via API) is done normally.
 | --- | --- | --- |
 | ProfileCard (discovery) | IMPLEMENTED, DEPLOYED | Photo-led: portrait fills the card, readable overlay (name·age, verified, online, city, interests), price pill; 3 primary actions (like/message/call) + overflow menu (video/gift/report/block). Replaces the old tiny-avatar, 7-button card. Pending founder visual review. |
 | DiscoveryPage grid | IMPLEMENTED, DEPLOYED | 2-col mobile / 3 tablet / 4 desktop; wider container; skeletons match card aspect. |
-| AppHome (signed-in home) | IMPLEMENTED, DEPLOYED (interim) | Header + gradient hero + tile grid (replaced the 12-button placeholder). Will be superseded by the AppShell + bottom-nav in Wave 2. |
+| AppHome (signed-in home) | IMPLEMENTED, DEPLOYED | Gradient hero + Quick-access grid; now lives inside AppShell (Wave 2). |
+
+## Wave 2 — navigation
+
+| Component | Status | Notes |
+| --- | --- | --- |
+| AppShell (layout route) | IMPLEMENTED, DEPLOYED | Desktop left sidebar (primary + secondary nav, theme, sign-out) + mobile bottom nav; wraps every authed page via one pathless layout route in `App.jsx`. Bottom nav auto-hides inside an open chat thread so it never covers the composer. |
+| MobileBottomNav | IMPLEMENTED, DEPLOYED | 5 tabs — Home / Discover / Messages / Matches / Profile — Lucide icons, active state, safe-area padding. |
+| DesktopSidebar | IMPLEMENTED, DEPLOYED | Same primary tabs + secondary (wallet/earnings/premium/invite/support/settings/admin), PrefsBar + sign-out pinned to the bottom. |
+| AppHome in shell | IMPLEMENTED, DEPLOYED | Dropped its own header/bell (shell + global bell handle chrome); Quick-access grid surfaces secondary destinations for mobile. |
 
 ## Planned waves
-
-- **Wave 2 — navigation**: AppShell, mobile bottom-nav (Home/Discover/Messages/
-  Activity/Profile), desktop sidebar; move settings/theme/support/sign-out into
-  Profile. Reworked data-driven home sections.
 - **Wave 3 — messaging**: chat list + conversation (bubbles, grouping, states).
 - **Wave 4 — calling**: audio/video call screens + free-trial/consent UI.
 - **Wave 5 — wallet/earnings/premium/recharge**.

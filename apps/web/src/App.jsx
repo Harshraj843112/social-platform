@@ -3,6 +3,7 @@ import Landing from './features/landing/Landing.jsx';
 import SignupPage from './features/auth/SignupPage.jsx';
 import LoginPage from './features/auth/LoginPage.jsx';
 import RequireAuth from './features/auth/RequireAuth.jsx';
+import AppShell from './features/app/AppShell.jsx';
 import AppHome from './features/app/AppHome.jsx';
 import WalletPage from './features/wallet/WalletPage.jsx';
 import DiscoveryPage from './features/discovery/DiscoveryPage.jsx';
@@ -17,8 +18,11 @@ import PremiumPage from './features/premium/PremiumPage.jsx';
 import SupportPage from './features/support/SupportPage.jsx';
 import AdminPage from './features/admin/AdminPage.jsx';
 
-// Top-level routes. The marketing landing stays public at '/'; auth pages are
-// public; '/app' is gated behind a verified session.
+// Top-level routes. The marketing landing and auth pages are public; every
+// authenticated page renders inside the shared AppShell (sidebar + bottom nav),
+// which is itself gated by RequireAuth. Keeping the authed pages as nested
+// routes under one layout element means the shell mounts once and persists
+// across in-app navigation.
 export default function App() {
   return (
     <Routes>
@@ -26,117 +30,27 @@ export default function App() {
       <Route path="/signup" element={<SignupPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route
-        path="/app"
         element={
           <RequireAuth>
-            <AppHome />
+            <AppShell />
           </RequireAuth>
         }
-      />
-      <Route
-        path="/wallet"
-        element={
-          <RequireAuth>
-            <WalletPage />
-          </RequireAuth>
-        }
-      />
-      <Route
-        path="/profile"
-        element={
-          <RequireAuth>
-            <ProfilePage />
-          </RequireAuth>
-        }
-      />
-      <Route
-        path="/referral"
-        element={
-          <RequireAuth>
-            <ReferralPage />
-          </RequireAuth>
-        }
-      />
-      <Route
-        path="/premium"
-        element={
-          <RequireAuth>
-            <PremiumPage />
-          </RequireAuth>
-        }
-      />
-      <Route
-        path="/support"
-        element={
-          <RequireAuth>
-            <SupportPage />
-          </RequireAuth>
-        }
-      />
-      <Route
-        path="/discovery"
-        element={
-          <RequireAuth>
-            <DiscoveryPage />
-          </RequireAuth>
-        }
-      />
-      <Route
-        path="/matches"
-        element={
-          <RequireAuth>
-            <MatchesPage />
-          </RequireAuth>
-        }
-      />
-      <Route
-        path="/chat"
-        element={
-          <RequireAuth>
-            <ChatPage />
-          </RequireAuth>
-        }
-      />
-      <Route
-        path="/chat/:conversationId"
-        element={
-          <RequireAuth>
-            <ChatPage />
-          </RequireAuth>
-        }
-      />
-      <Route
-        path="/calls"
-        element={
-          <RequireAuth>
-            <CallHistoryPage />
-          </RequireAuth>
-        }
-      />
-      <Route
-        path="/earnings"
-        element={
-          <RequireAuth>
-            <EarningsPage />
-          </RequireAuth>
-        }
-      />
-      <Route
-        path="/settings"
-        element={
-          <RequireAuth>
-            <SettingsPage />
-          </RequireAuth>
-        }
-      />
-      <Route
-        path="/admin"
-        element={
-          <RequireAuth>
-            <AdminPage />
-          </RequireAuth>
-        }
-      />
+      >
+        <Route path="/app" element={<AppHome />} />
+        <Route path="/wallet" element={<WalletPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/referral" element={<ReferralPage />} />
+        <Route path="/premium" element={<PremiumPage />} />
+        <Route path="/support" element={<SupportPage />} />
+        <Route path="/discovery" element={<DiscoveryPage />} />
+        <Route path="/matches" element={<MatchesPage />} />
+        <Route path="/chat" element={<ChatPage />} />
+        <Route path="/chat/:conversationId" element={<ChatPage />} />
+        <Route path="/calls" element={<CallHistoryPage />} />
+        <Route path="/earnings" element={<EarningsPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/admin" element={<AdminPage />} />
+      </Route>
     </Routes>
   );
 }
