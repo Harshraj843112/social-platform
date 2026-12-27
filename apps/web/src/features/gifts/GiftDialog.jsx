@@ -79,7 +79,7 @@ export default function GiftDialog({ recipientId, displayName, onClose }) {
                         onClick={() => setSelected(gift.code)}
                         aria-pressed={active}
                         className={`flex flex-col items-center gap-1 rounded-xl border p-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                          active ? 'border-primary bg-primary/5' : 'border-gray-200 hover:bg-gray-50'
+                          active ? 'border-primary bg-primary/5' : 'border-border hover:bg-surface2'
                         }`}
                       >
                         <span className="text-2xl" aria-hidden="true">

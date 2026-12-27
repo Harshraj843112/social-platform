@@ -42,17 +42,20 @@ function CoinsIcon(props) {
 }
 
 function Tile({ label, value, sub, highlight = false }) {
-  return (
-    <div
-      className={`rounded-xl border p-3 ${
-        highlight ? 'border-primary bg-primary/5' : 'border-gray-200 bg-surface'
-      }`}
-    >
-      <div className="text-xs text-ink opacity-70">{label}</div>
-      <div className={`mt-1 text-lg font-semibold ${highlight ? 'text-primary' : 'text-ink'}`}>
-        {value}
+  if (highlight) {
+    return (
+      <div className="rounded-2xl bg-gradient-to-br from-primary to-secondary p-4 text-white shadow-card">
+        <div className="text-xs opacity-90">{label}</div>
+        <div className="mt-1 text-xl font-bold tabular-nums">{value}</div>
+        {sub != null && <div className="mt-0.5 text-xs opacity-80">{sub}</div>}
       </div>
-      {sub != null && <div className="mt-0.5 text-xs text-ink opacity-60">{sub}</div>}
+    );
+  }
+  return (
+    <div className="rounded-xl border border-border bg-surface2 p-3">
+      <div className="text-xs text-muted">{label}</div>
+      <div className="mt-1 text-lg font-semibold tabular-nums text-ink">{value}</div>
+      {sub != null && <div className="mt-0.5 text-xs text-muted">{sub}</div>}
     </div>
   );
 }
@@ -322,7 +325,7 @@ function WithdrawalsHistory() {
 
   return (
     <div className="space-y-3">
-      <ul className="divide-y divide-gray-100">
+      <ul className="divide-y divide-border">
         {withdrawals.map((w) => (
           <li key={w.id} className="flex items-start justify-between gap-3 py-3">
             <div className="min-w-0">

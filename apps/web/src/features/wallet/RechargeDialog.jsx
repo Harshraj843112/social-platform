@@ -131,7 +131,7 @@ export default function RechargeDialog({ onClose }) {
                           className={`relative rounded-xl border px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                             selected
                               ? 'border-primary bg-primary/5 text-primary'
-                              : 'border-gray-300 text-ink'
+                              : 'border-border text-ink'
                           }`}
                         >
                           {plan.popular && (

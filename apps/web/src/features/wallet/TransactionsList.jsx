@@ -90,7 +90,7 @@ export default function TransactionsList() {
 
   return (
     <div className="space-y-3">
-      <ul className="divide-y divide-gray-100">
+      <ul className="divide-y divide-border">
         {entries.map((entry) => {
           const credit = entry.amountMinor >= 0;
           return (

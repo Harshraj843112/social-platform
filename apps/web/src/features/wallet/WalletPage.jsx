@@ -28,16 +28,18 @@ function WalletIcon(props) {
 }
 
 function BalanceTile({ label, minor, highlight = false }) {
-  return (
-    <div
-      className={`rounded-xl border p-3 ${
-        highlight ? 'border-primary bg-primary/5' : 'border-gray-200 bg-surface'
-      }`}
-    >
-      <div className="text-xs text-ink opacity-70">{label}</div>
-      <div className={`mt-1 text-lg font-semibold ${highlight ? 'text-primary' : 'text-ink'}`}>
-        {showMoney(minor)}
+  if (highlight) {
+    return (
+      <div className="rounded-2xl bg-gradient-to-br from-primary to-secondary p-5 text-white shadow-card">
+        <div className="text-xs opacity-90">{label}</div>
+        <div className="mt-1 text-3xl font-bold tabular-nums">{showMoney(minor)}</div>
       </div>
+    );
+  }
+  return (
+    <div className="rounded-xl border border-border bg-surface2 p-3">
+      <div className="text-xs text-muted">{label}</div>
+      <div className="mt-1 text-lg font-semibold tabular-nums text-ink">{showMoney(minor)}</div>
     </div>
   );
 }
