@@ -1,0 +1,9 @@
+{
+  "name": "connect-screenshots",
+  "private": true,
+  "type": "module",
+  "description": "CI-only: capture real browser screenshots of the live Connect app at several viewports.",
+  "dependencies": {
+    "playwright": "^1.49.1"
+  }
+}
