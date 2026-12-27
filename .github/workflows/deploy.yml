@@ -1,0 +1,30 @@
+name: Deploy to Render
+
+# Auto-deploy: every push to main triggers a fresh deploy of the Render service.
+# The Render service pulls the latest main and rebuilds (build/start come from the
+# service config / render.yaml). RENDER_API_KEY is a repo Actions secret; the
+# service id is public, so it lives here in the clear.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Render deploy
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: srv-dcojrl3tqb8s7382btmg
+        run: |
+          echo "Triggering Render deploy for $RENDER_SERVICE_ID"
+          http_code=$(curl -sS -o response.json -w "%{http_code}" -X POST \
+            -H "Authorization: Bearer $RENDER_API_KEY" \
+            -H "Content-Type: application/json" \
+            "https://api.render.com/v1/services/$RENDER_SERVICE_ID/deploys" \
+            -d '{"clearCache":"do_not_clear"}')
+          echo "Render API HTTP $http_code"
+          cat response.json
+          # 201 = deploy accepted
+          test "$http_code" = "201"
