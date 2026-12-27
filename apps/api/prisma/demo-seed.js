@@ -92,15 +92,32 @@ function pickSome(arr, n) {
 function daysAgo(d, extraMs = 0) { return new Date(Date.now() - d * 86400000 - extraMs); }
 function dobForAge(age) { return new Date(new Date().getFullYear() - age, randInt(0, 11), randInt(1, 28)); }
 
+// Curated, high-resolution (800x1000) young Indian portraits from Pexels (free
+// licence), hand-picked for a modern, attractive look — no low-res thumbnails,
+// no elderly/documentary shots. DEMO accounts only; swap for a licensed pack for
+// production. Each id is verified to return a valid image.
+const WOMEN_PHOTOS = [
+  16605844, 39002915, 15602469, 19623398, 40815450, 41293353, 41293358, 41293363,
+  41312378, 41312384, 6138990,
+];
+const MEN_PHOTOS = [
+  12366973, 12926479, 19332636, 19415226, 20319696, 29153201, 30109427, 4307869, 6338266,
+];
+const pexels = (id) =>
+  `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=800&h=1000&fit=crop`;
+
 function buildDefs() {
   const hosts = [];
   const customers = [];
   let womenPhoto = 0;
   let menPhoto = 0;
+  const photoFor = (female) =>
+    female
+      ? pexels(WOMEN_PHOTOS[womenPhoto++ % WOMEN_PHOTOS.length])
+      : pexels(MEN_PHOTOS[menPhoto++ % MEN_PHOTOS.length]);
   for (let i = 1; i <= HOST_COUNT; i += 1) {
     const female = rnd() < 0.7;
     const first = female ? pick(FEMALE_NAMES) : pick(MALE_NAMES);
-    const photoIdx = female ? womenPhoto++ % 100 : menPhoto++ % 100;
     hosts.push({
       email: `seed.host.${String(i).padStart(3, '0')}@example.test`,
       displayName: `${first} ${pick(SURNAMES)}`,
@@ -111,7 +128,7 @@ function buildDefs() {
       languages: pickSome(LANGUAGES, randInt(2, 4)),
       interests: pickSome(INTERESTS, randInt(3, 5)),
       bio: female ? pick(FEMALE_BIOS) : pick(MALE_BIOS),
-      avatarUrl: `https://randomuser.me/api/portraits/${female ? 'women' : 'men'}/${photoIdx}.jpg`,
+      avatarUrl: photoFor(female),
       verificationStatus: 'VERIFIED',
       discoverable: true,
       isAvailable: rnd() < 0.75,
@@ -134,7 +151,7 @@ function buildDefs() {
       languages: pickSome(LANGUAGES, randInt(1, 3)),
       interests: pickSome(INTERESTS, randInt(2, 4)),
       bio: null,
-      avatarUrl: `https://randomuser.me/api/portraits/${female ? 'women' : 'men'}/${(i + 40) % 100}.jpg`,
+      avatarUrl: photoFor(female),
       verificationStatus: 'UNVERIFIED',
       discoverable: false, // customers browse; they are not listed in discovery
       isAvailable: false,

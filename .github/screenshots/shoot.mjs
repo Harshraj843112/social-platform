@@ -4,6 +4,7 @@
 // pages render exactly as a signed-in user sees them. Runs on GitHub Actions
 // (Linux Chromium) — this is how we get real rendered pixels, since the dev
 // machine's policy blocks downloaded browser binaries.
+// rev: 2 — after Indian high-res photos + Lucide bell + light-default palette.
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 
