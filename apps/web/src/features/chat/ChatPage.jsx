@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Avatar, Badge, Button, Card, Skeleton, Spinner, EmptyState } from '@social-platform/ui';
+import { ArrowLeft, Phone, Video, Bell, BellOff, Send, Check, CheckCheck } from 'lucide-react';
 import { useAuth } from '../../stores/auth.js';
 import { ensureSocket } from '../../lib/socket.js';
 import { useT } from '../../lib/i18n.js';
+import { useCallStore } from '../calls/callStore.js';
 import {
   useConversations,
   useMessages,
@@ -34,6 +36,21 @@ function timeLabel(value) {
   return new Date(value).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
+/** A stable per-day key, and a friendly label (Today / Yesterday / 12 Dec). */
+function dayKey(value) {
+  const d = new Date(value);
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+}
+function dayLabel(value) {
+  const d = new Date(value);
+  const today = new Date();
+  const yest = new Date();
+  yest.setDate(today.getDate() - 1);
+  if (dayKey(value) === dayKey(today)) return 'Today';
+  if (dayKey(value) === dayKey(yest)) return 'Yesterday';
+  return d.toLocaleDateString([], { day: 'numeric', month: 'short' });
+}
+
 export default function ChatPage() {
   const t = useT();
   const { conversationId } = useParams();
@@ -46,7 +63,7 @@ export default function ChatPage() {
 
   return (
     <main className="min-h-screen bg-background px-4 py-6">
-      <div className="mx-auto w-full max-w-4xl space-y-4">
+      <div className="mx-auto w-full max-w-5xl space-y-4">
         <div className="flex items-center justify-between">
           <Link to="/app" className="text-sm font-medium text-primary hover:underline">
             {t('common.back')}
@@ -54,20 +71,16 @@ export default function ChatPage() {
           <h1 className="text-lg font-semibold text-ink">{t('nav.messages')}</h1>
         </div>
 
-        <Card className="overflow-hidden">
-          <div className="flex h-[70vh] min-h-[420px]">
-            <div className={`${listPane} w-full shrink-0 border-r border-gray-100 md:w-80`}>
-              <ConversationList
-                query={convos}
-                conversations={conversations}
-                activeId={conversationId}
-              />
+        <Card className="overflow-hidden ring-1 ring-border">
+          <div className="flex h-[72vh] min-h-[440px]">
+            <div className={`${listPane} w-full shrink-0 border-r border-border md:w-80`}>
+              <ConversationList query={convos} conversations={conversations} activeId={conversationId} />
             </div>
             <div className={`${threadPane} min-w-0 flex-1`}>
               {conversationId ? (
                 <Thread conversationId={conversationId} convo={openConvo} />
               ) : (
-                <div className="hidden h-full place-items-center p-6 text-center text-sm text-ink opacity-60 md:grid">
+                <div className="hidden h-full place-items-center p-6 text-center text-sm text-muted md:grid">
                   {t('chat.pickConvo')}
                 </div>
               )}
@@ -81,14 +94,13 @@ export default function ChatPage() {
 
 function ConversationList({ query, conversations, activeId }) {
   const t = useT();
-  const { isPending, isError, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } =
-    query;
+  const { isPending, isError, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = query;
 
   if (isPending) {
     return (
       <div className="space-y-2 p-3">
         {Array.from({ length: 6 }).map((_, index) => (
-          <Skeleton key={index} className="h-16 w-full" />
+          <Skeleton key={index} className="h-16 w-full rounded-xl" />
         ))}
       </div>
     );
@@ -106,39 +118,33 @@ function ConversationList({ query, conversations, activeId }) {
   if (conversations.length === 0) {
     return (
       <div className="grid h-full place-items-center p-6">
-        <EmptyState
-          icon={ChatIcon}
-          title={t('chat.emptyTitle')}
-          message={t('chat.emptyMsg')}
-        />
+        <EmptyState icon={ChatIcon} title={t('chat.emptyTitle')} message={t('chat.emptyMsg')} />
       </div>
     );
   }
 
   return (
     <div className="h-full overflow-y-auto">
-      <ul>
+      <ul className="p-2">
         {conversations.map((c) => (
           <li key={c.id}>
             <Link
               to={`/chat/${c.id}`}
-              className={`flex items-center gap-3 border-b border-gray-50 px-3 py-3 transition-colors hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${
-                c.id === activeId ? 'bg-primary/5' : ''
+              className={`flex items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-surface2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${
+                c.id === activeId ? 'bg-primary/10' : ''
               }`}
             >
-              <Avatar src={c.peer?.avatarUrl} name={c.peer?.displayName} size={44} />
+              <Avatar src={c.peer?.avatarUrl} name={c.peer?.displayName} size={48} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex min-w-0 items-center gap-1 truncate text-sm font-semibold text-ink">
-                    {c.muted && <span aria-hidden="true" title={t('chat.muted')}>🔕</span>}
+                    {c.muted && <BellOff className="h-3.5 w-3.5 shrink-0 text-muted" aria-label={t('chat.muted')} />}
                     <span className="truncate">{c.peer?.displayName ?? t('chat.someone')}</span>
                   </span>
-                  <span className="shrink-0 text-[11px] text-ink opacity-50">
-                    {timeLabel(c.lastMessageAt)}
-                  </span>
+                  <span className="shrink-0 text-[11px] text-muted">{timeLabel(c.lastMessageAt)}</span>
                 </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="truncate text-xs text-ink opacity-60">
+                <div className="mt-0.5 flex items-center justify-between gap-2">
+                  <span className={`truncate text-xs ${c.unreadCount > 0 ? 'font-medium text-ink' : 'text-muted'}`}>
                     {c.lastMessage
                       ? `${c.lastMessage.mine ? t('chat.youPrefix') : ''}${c.lastMessage.body}`
                       : t('chat.noMessages')}
@@ -156,13 +162,7 @@ function ConversationList({ query, conversations, activeId }) {
       </ul>
       {hasNextPage && (
         <div className="p-3">
-          <Button
-            variant="outline"
-            size="sm"
-            className="w-full"
-            onClick={() => fetchNextPage()}
-            loading={isFetchingNextPage}
-          >
+          <Button variant="outline" size="sm" className="w-full" onClick={() => fetchNextPage()} loading={isFetchingNextPage}>
             {t('common.loadMore')}
           </Button>
         </div>
@@ -177,17 +177,11 @@ function Thread({ conversationId, convo }) {
   const navigate = useNavigate();
   const me = useAuth((s) => s.user);
   const peer = convo?.peer ?? null;
+  const startCall = useCallStore((s) => s.startCall);
+  const callBusy = useCallStore((s) => s.phase !== 'idle');
 
-  const {
-    data,
-    isPending,
-    isError,
-    error,
-    refetch,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-  } = useMessages(conversationId);
+  const { data, isPending, isError, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } =
+    useMessages(conversationId);
   const send = useSendMessage();
   const markRead = useMarkRead();
   const mute = useMuteConversation();
@@ -255,41 +249,64 @@ function Thread({ conversationId, convo }) {
     socket?.emit('chat:typing', { toUserId: peer.id, conversationId });
   }
 
+  const callTarget = peer ? { id: peer.id, displayName: peer.displayName, avatarUrl: peer.avatarUrl } : null;
+
   return (
     <div className="flex h-full flex-col">
-      <header className="flex items-center gap-3 border-b border-gray-100 px-3 py-2.5">
+      <header className="flex items-center gap-3 border-b border-border px-3 py-2.5">
         <button
           type="button"
           onClick={() => navigate('/chat')}
-          className="rounded-lg p-1 text-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:hidden"
+          className="grid h-9 w-9 place-items-center rounded-lg text-ink hover:bg-surface2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:hidden"
           aria-label={t('chat.backToList')}
         >
-          ←
+          <ArrowLeft className="h-5 w-5" />
         </button>
-        <Avatar src={peer?.avatarUrl} name={peer?.displayName} size={36} />
+        <Avatar src={peer?.avatarUrl} name={peer?.displayName} size={40} />
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
             <span className="truncate text-sm font-semibold text-ink">
               {peer?.displayName ?? t('chat.conversation')}
             </span>
-            {muted && <span aria-hidden="true" title={t('chat.muted')}>🔕</span>}
+            {muted && <BellOff className="h-3.5 w-3.5 text-muted" aria-label={t('chat.muted')} />}
           </div>
-          <div className="text-[11px] text-ink opacity-50">
+          <div className="text-[11px] text-muted">
             {peerTyping ? t('chat.typing') : peer?.age != null ? `${peer.age}` : ''}
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => mute.mutate({ conversationId, muted: !muted })}
-          disabled={mute.isPending}
-          aria-pressed={muted}
-          className="ml-auto rounded-lg px-2 py-1 text-xs font-medium text-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50"
-        >
-          {muted ? t('chat.unmute') : t('chat.mute')}
-        </button>
+        <div className="ml-auto flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => callTarget && startCall(callTarget, 'AUDIO')}
+            disabled={!callTarget || callBusy}
+            aria-label={t('discovery.call').replace(/^📞\s*/, '')}
+            className="grid h-9 w-9 place-items-center rounded-lg text-ink hover:bg-surface2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-40"
+          >
+            <Phone className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => callTarget && startCall(callTarget, 'VIDEO')}
+            disabled={!callTarget || callBusy}
+            aria-label={t('discovery.videoCall').replace(/^🎥\s*/, '')}
+            className="grid h-9 w-9 place-items-center rounded-lg text-ink hover:bg-surface2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-40"
+          >
+            <Video className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => mute.mutate({ conversationId, muted: !muted })}
+            disabled={mute.isPending}
+            aria-pressed={muted}
+            aria-label={muted ? t('chat.unmute') : t('chat.mute')}
+            className="grid h-9 w-9 place-items-center rounded-lg text-ink hover:bg-surface2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50"
+          >
+            {muted ? <BellOff className="h-5 w-5" /> : <Bell className="h-5 w-5" />}
+          </button>
+        </div>
       </header>
 
-      <div className="flex-1 overflow-y-auto px-3 py-3">
+      <div className="flex-1 overflow-y-auto bg-surface2/40 px-3 py-3">
         {isPending ? (
           <div className="grid h-full place-items-center">
             <Spinner label="Loading messages" />
@@ -305,31 +322,36 @@ function Thread({ conversationId, convo }) {
           <>
             {hasNextPage && (
               <div className="mb-2 text-center">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => fetchNextPage()}
-                  loading={isFetchingNextPage}
-                >
+                <Button variant="outline" size="sm" onClick={() => fetchNextPage()} loading={isFetchingNextPage}>
                   {t('chat.loadOlder')}
                 </Button>
               </div>
             )}
             {messages.length === 0 ? (
-              <div className="grid h-full place-items-center text-center text-sm text-ink opacity-60">
-                {t('chat.sayHello')}
-              </div>
+              <div className="grid h-full place-items-center text-center text-sm text-muted">{t('chat.sayHello')}</div>
             ) : (
-              <ul className="space-y-2">
-                {messages.map((m) => {
+              <ul className="space-y-1">
+                {messages.map((m, i) => {
                   const mine = m.mine ?? m.senderId === me?.id;
-                  return <MessageBubble key={m.id} message={m} mine={mine} />;
+                  const prev = messages[i - 1];
+                  const newDay = !prev || dayKey(prev.createdAt) !== dayKey(m.createdAt);
+                  const grouped = prev && !newDay && (prev.mine ?? prev.senderId === me?.id) === mine;
+                  return (
+                    <Fragment key={m.id}>
+                      {newDay && (
+                        <li className="my-3 flex justify-center">
+                          <span className="rounded-full bg-surface px-3 py-0.5 text-[11px] font-medium text-muted ring-1 ring-border">
+                            {dayLabel(m.createdAt)}
+                          </span>
+                        </li>
+                      )}
+                      <MessageBubble message={m} mine={mine} grouped={grouped} />
+                    </Fragment>
+                  );
                 })}
               </ul>
             )}
-            {peerTyping && (
-              <div className="mt-2 text-xs text-ink opacity-50">{t('chat.typing')}</div>
-            )}
+            {peerTyping && <div className="mt-2 px-1 text-xs text-muted">{t('chat.typing')}</div>}
             <div ref={bottomRef} />
           </>
         )}
@@ -340,22 +362,29 @@ function Thread({ conversationId, convo }) {
   );
 }
 
-function MessageBubble({ message, mine }) {
+function MessageBubble({ message, mine, grouped }) {
   return (
-    <li className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
+    <li className={`flex ${mine ? 'justify-end' : 'justify-start'} ${grouped ? 'mt-0.5' : 'mt-2'}`}>
       <div
-        className={`max-w-[78%] rounded-2xl px-3 py-2 text-sm ${
-          mine ? 'bg-primary text-white' : 'bg-gray-100 text-ink'
+        className={`max-w-[78%] px-3 py-2 text-sm shadow-sm ${
+          mine
+            ? 'rounded-2xl rounded-br-md bg-primary text-white'
+            : 'rounded-2xl rounded-bl-md bg-surface text-ink ring-1 ring-border'
         }`}
       >
         <p className="whitespace-pre-wrap break-words">{message.body}</p>
         <div
           className={`mt-0.5 flex items-center justify-end gap-1 text-[10px] ${
-            mine ? 'text-white/70' : 'text-ink/50'
+            mine ? 'text-white/70' : 'text-muted'
           }`}
         >
           <span>{timeLabel(message.createdAt)}</span>
-          {mine && <span aria-label={message.readAt ? 'Read' : 'Sent'}>{message.readAt ? '✓✓' : '✓'}</span>}
+          {mine &&
+            (message.readAt ? (
+              <CheckCheck className="h-3.5 w-3.5" aria-label="Read" />
+            ) : (
+              <Check className="h-3.5 w-3.5" aria-label="Sent" />
+            ))}
         </div>
       </div>
     </li>
@@ -392,7 +421,7 @@ function Composer({ onSend, onTyping, pending }) {
 
   return (
     <form
-      className="flex items-end gap-2 border-t border-gray-100 p-2"
+      className="flex items-end gap-2 border-t border-border bg-surface p-2.5"
       onSubmit={(event) => {
         event.preventDefault();
         submit();
@@ -409,11 +438,16 @@ function Composer({ onSend, onTyping, pending }) {
         rows={1}
         maxLength={2000}
         placeholder={t('chat.placeholder')}
-        className="max-h-32 min-h-[42px] flex-1 resize-none rounded-xl border border-gray-300 bg-surface px-3 py-2 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="max-h-32 min-h-[44px] flex-1 resize-none rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-primary"
       />
-      <Button type="submit" disabled={!text.trim() || pending} loading={pending}>
-        {t('common.send')}
-      </Button>
+      <button
+        type="submit"
+        disabled={!text.trim() || pending}
+        aria-label={t('common.send')}
+        className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary text-white transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-50"
+      >
+        <Send className="h-5 w-5" />
+      </button>
     </form>
   );
 }

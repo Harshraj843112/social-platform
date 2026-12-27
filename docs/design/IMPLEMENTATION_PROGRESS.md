@@ -49,6 +49,12 @@ structure, a11y semantics, functional regression via API) is done normally.
 | DesktopSidebar | IMPLEMENTED, DEPLOYED | Same primary tabs + secondary (wallet/earnings/premium/invite/support/settings/admin), PrefsBar + sign-out pinned to the bottom. |
 | AppHome in shell | IMPLEMENTED, DEPLOYED | Dropped its own header/bell (shell + global bell handle chrome); Quick-access grid surfaces secondary destinations for mobile. |
 
+## Wave 3 — messaging
+
+| Screen | Status | Notes |
+| --- | --- | --- |
+| Chat list + conversation | IMPLEMENTED, DEPLOYED | Token colours (dark-mode safe; removed hardcoded grays), Lucide icons, read ticks (Check/CheckCheck), date separators, consecutive-message grouping, tail-corner bubbles. **Audio + video call buttons added to the conversation header** (per spec). Composer = icon send button, token-styled. All socket/live behaviour (new message, read receipt, typing, pagination) preserved unchanged. |
+
 ## Planned waves
 - **Wave 3 — messaging**: chat list + conversation (bubbles, grouping, states).
 - **Wave 4 — calling**: audio/video call screens + free-trial/consent UI.
