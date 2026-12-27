@@ -22,11 +22,13 @@ function loadPersisted() {
   try {
     const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
     return {
-      theme: THEMES.includes(parsed.theme) ? parsed.theme : 'system',
+      // Light is the default for new users (matches the reference design); an
+      // existing saved choice (including 'system' or 'dark') is always kept.
+      theme: THEMES.includes(parsed.theme) ? parsed.theme : 'light',
       lang: LANGS.includes(parsed.lang) ? parsed.lang : 'en',
     };
   } catch {
-    return { theme: 'system', lang: 'en' };
+    return { theme: 'light', lang: 'en' };
   }
 }
 

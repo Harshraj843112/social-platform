@@ -22,7 +22,7 @@
       (function () {
         try {
           var p = JSON.parse(localStorage.getItem('sp-prefs') || '{}');
-          var theme = p.theme || 'system';
+          var theme = p.theme || 'light';
           var lang = p.lang === 'hi' ? 'hi' : 'en';
           var dark =
             theme === 'dark' ||

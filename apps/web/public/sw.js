@@ -2,8 +2,11 @@
  * an offline shell, without ever serving stale API data. It only touches
  * same-origin GET requests; the API (a different origin) is never cached, so
  * money, calls and messages always hit the network. A new deploy takes over
- * immediately (skipWaiting + clients.claim) and old caches are cleared. */
-const CACHE = 'sp-shell-v1';
+ * immediately (skipWaiting + clients.claim) and old caches are cleared.
+ * BUILD is replaced with a unique id at build time (see vite.config.js), so the
+ * worker's bytes change every deploy and the browser installs the new version. */
+const BUILD = '__BUILD_ID__';
+const CACHE = 'sp-shell-' + BUILD;
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

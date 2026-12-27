@@ -11,18 +11,18 @@
    -------------------------------------------------------------------------- */
 :root {
   color-scheme: light;
-  --color-background: #fffcf8; /* warm white */
+  --color-background: #faf9f7; /* warm white */
   --color-surface: #ffffff;
-  --color-surface-2: #f6f1ee; /* warm neutral panel / hover */
+  --color-surface-2: #f3eef1; /* soft neutral panel / hover */
   --color-surface-3: #ffffff;
-  --color-ink: #241a24; /* warm near-black */
-  --color-muted: #6c6470;
-  --color-primary: #581558; /* deep plum */
-  --color-primary-hover: #431042;
-  --color-secondary: #8a2680; /* lighter plum (gradients / accents) */
-  --color-soft: #f3e5f5; /* soft lavender — active nav, chips, pills */
-  --color-border: #ece3e9;
-  --color-success: #12925a;
+  --color-ink: #19151d; /* primary text */
+  --color-muted: #655f69; /* secondary text */
+  --color-primary: #681653; /* deep plum accent */
+  --color-primary-hover: #52103f;
+  --color-secondary: #9a2a86; /* lighter plum (gradients / accents) */
+  --color-soft: #f5e5f1; /* soft lavender — active nav, chips, pills */
+  --color-border: #eae4e8;
+  --color-success: #087b59;
   --color-warning: #9a5800;
   --color-error: #c52d43;
 }

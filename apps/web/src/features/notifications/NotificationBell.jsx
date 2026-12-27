@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { Bell } from 'lucide-react';
 import { Button, Spinner } from '@social-platform/ui';
 import { ensureSocket } from '../../lib/socket.js';
 import { useT } from '../../lib/i18n.js';
@@ -69,11 +70,9 @@ export default function NotificationBell() {
         onClick={() => setOpen((v) => !v)}
         aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}
         aria-expanded={open}
-        className="relative grid h-11 w-11 place-items-center rounded-full border border-gray-200 bg-surface shadow-sm transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="relative grid h-11 w-11 place-items-center rounded-full border border-border bg-surface text-ink shadow-card transition-colors hover:bg-surface2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
-        <span className="text-xl" aria-hidden="true">
-          🔔
-        </span>
+        <Bell className="h-5 w-5" aria-hidden="true" />
         {unread > 0 && (
           <span className="absolute -right-0.5 -top-0.5 grid min-w-5 place-items-center rounded-full bg-error px-1 text-xs font-semibold text-white">
             {unread > 99 ? '99+' : unread}
@@ -85,9 +84,9 @@ export default function NotificationBell() {
         <div
           role="dialog"
           aria-label={t('notif.title')}
-          className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-gray-200 bg-surface shadow-lg"
+          className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-border bg-surface shadow-float"
         >
-          <div className="flex items-center justify-between border-b border-gray-100 px-4 py-2.5">
+          <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
             <span className="font-semibold text-ink">{t('notif.title')}</span>
             {unread > 0 && (
               <button
@@ -119,7 +118,7 @@ export default function NotificationBell() {
                 {items.map((n) => (
                   <li
                     key={n.id}
-                    className={`border-b border-gray-50 px-4 py-3 ${n.readAt ? '' : 'bg-primary/5'}`}
+                    className={`border-b border-border px-4 py-3 ${n.readAt ? '' : 'bg-primary/5'}`}
                   >
                     <div className="flex items-start gap-2">
                       {!n.readAt && (
@@ -138,7 +137,7 @@ export default function NotificationBell() {
           </div>
 
           {hasNextPage && (
-            <div className="border-t border-gray-100 p-2">
+            <div className="border-t border-border p-2">
               <Button
                 variant="outline"
                 size="sm"
