@@ -55,6 +55,13 @@ structure, a11y semantics, functional regression via API) is done normally.
 | --- | --- | --- |
 | Chat list + conversation | IMPLEMENTED, DEPLOYED | Token colours (dark-mode safe; removed hardcoded grays), Lucide icons, read ticks (Check/CheckCheck), date separators, consecutive-message grouping, tail-corner bubbles. **Audio + video call buttons added to the conversation header** (per spec). Composer = icon send button, token-styled. All socket/live behaviour (new message, read receipt, typing, pagination) preserved unchanged. |
 
+## Wave 4 — calling
+
+| Screen | Status | Notes |
+| --- | --- | --- |
+| CallCenter overlay (audio + video) | IMPLEMENTED, DEPLOYED | Premium dark call screen: large avatar with ring-pulse while ringing, full-bleed remote video + floating local preview for video calls, round Lucide controls (mic/camera/end as colored circles, green accept / red end), clear free-trial timer, paid-consent CTA + decline, live billing runway + low-balance warning. **All WebRTC media + call-store + billing logic unchanged.** |
+| CallHistoryPage | IMPLEMENTED, DEPLOYED | Token divider (dark-mode safe). |
+
 ## Planned waves
 - **Wave 3 — messaging**: chat list + conversation (bubbles, grouping, states).
 - **Wave 4 — calling**: audio/video call screens + free-trial/consent UI.

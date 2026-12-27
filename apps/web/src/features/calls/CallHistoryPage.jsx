@@ -124,7 +124,7 @@ export default function CallHistoryPage() {
               />
             ) : (
               <div className="space-y-3">
-                <ul className="divide-y divide-gray-100">
+                <ul className="divide-y divide-border">
                   {calls.map((call) => (
                     <CallRow key={call.id} call={call} />
                   ))}

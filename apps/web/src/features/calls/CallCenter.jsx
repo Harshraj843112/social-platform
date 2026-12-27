@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Avatar, Button, Card, CardContent } from '@social-platform/ui';
+import { Avatar } from '@social-platform/ui';
 import { DEFAULT_SETTINGS } from '@social-platform/shared';
+import { Mic, MicOff, Video, VideoOff, Phone, PhoneOff } from 'lucide-react';
 import { useAuth } from '../../stores/auth.js';
 import { ensureSocket } from '../../lib/socket.js';
 import { useCallStore } from './callStore.js';
@@ -57,6 +58,27 @@ export default function CallCenter() {
   const phase = useCallStore((s) => s.phase);
   if (phase === 'idle') return null;
   return <CallOverlay />;
+}
+
+/** A circular media/call control. */
+function RoundBtn({ onClick, disabled, tone = 'neutral', icon: Icon, label }) {
+  const tones = {
+    neutral: 'bg-white/15 text-white hover:bg-white/25',
+    danger: 'bg-error text-white hover:opacity-90',
+    success: 'bg-success text-white hover:opacity-90',
+  };
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      title={label}
+      className={`grid h-14 w-14 place-items-center rounded-full transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 disabled:opacity-50 ${tones[tone]}`}
+    >
+      <Icon className="h-6 w-6" />
+    </button>
+  );
 }
 
 function CallOverlay() {
@@ -128,6 +150,8 @@ function CallOverlay() {
   }, [localStream, isVideo, phase]);
 
   const connected = CONNECTED_PHASES.has(phase);
+  const ringing = phase === 'outgoing' || phase === 'incoming' || phase === 'connecting';
+  const fullVideo = isVideo && connected;
 
   function toggleMic() {
     const next = setMicEnabled(!micOn);
@@ -139,138 +163,109 @@ function CallOverlay() {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/60 p-0 sm:items-center sm:p-4">
-      <div role="dialog" aria-modal="true" aria-label="Call" className="w-full max-w-sm">
-        <Card>
-          <CardContent className="flex flex-col items-center gap-4 p-6 text-center">
-            {/* Remote audio always plays (hidden); video calls also show the frames. */}
-            <audio ref={remoteAudioRef} autoPlay className="hidden" />
+    <div className="fixed inset-0 z-50 flex items-stretch justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Call"
+        className="relative flex w-full max-w-sm flex-col overflow-hidden bg-gradient-to-b from-zinc-900 to-zinc-950 text-white shadow-float sm:max-h-[92vh] sm:rounded-3xl"
+      >
+        {/* Remote audio always plays (hidden); video calls also show the frames. */}
+        <audio ref={remoteAudioRef} autoPlay className="hidden" />
 
-            {isVideo && connected ? (
-              <div className="relative w-full overflow-hidden rounded-xl bg-ink/90" style={{ aspectRatio: '3 / 4' }}>
-                <video
-                  ref={remoteVideoRef}
-                  autoPlay
-                  playsInline
-                  className="h-full w-full object-cover"
-                  aria-label={`${name}'s video`}
-                />
-                <video
-                  ref={localVideoRef}
-                  autoPlay
-                  playsInline
-                  muted
-                  className="absolute bottom-2 right-2 h-24 w-20 rounded-lg border border-white/30 object-cover"
-                  aria-label="Your video"
-                />
-                <div className="absolute left-2 top-2 rounded bg-ink/60 px-2 py-0.5 text-xs font-medium text-white">
-                  {name}
-                </div>
-              </div>
-            ) : (
-              <Avatar src={peer?.avatarUrl} name={name} size={88} />
-            )}
-
+        {fullVideo ? (
+          <div className="relative flex-1 bg-black" style={{ minHeight: '60vh' }}>
+            <video ref={remoteVideoRef} autoPlay playsInline className="h-full w-full object-cover" aria-label={`${name}'s video`} />
+            <video
+              ref={localVideoRef}
+              autoPlay
+              playsInline
+              muted
+              className="absolute bottom-4 right-4 h-32 w-24 rounded-xl border border-white/25 object-cover shadow-lg"
+              aria-label="Your video"
+            />
+            <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/70 to-transparent p-4">
+              <div className="text-lg font-semibold">{name}</div>
+              <StatusLine phase={phase} role={role} endReason={endReason} isVideo={isVideo} />
+              {phase === 'active' && <Runway runway={runway} compact />}
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-10 text-center">
+            <div className="relative">
+              <span
+                className={`absolute -inset-2 rounded-full ${ringing ? 'animate-ping bg-primary/30' : 'bg-transparent'}`}
+                aria-hidden="true"
+              />
+              <Avatar src={peer?.avatarUrl} name={name} size={112} className="ring-4 ring-white/10" />
+            </div>
             <div>
-              <div className="text-lg font-semibold text-ink">{name}</div>
+              <div className="text-2xl font-semibold">{name}</div>
               <StatusLine phase={phase} role={role} endReason={endReason} isVideo={isVideo} />
             </div>
 
             {phase === 'trial' && <TrialTimer call={call} role={role} />}
-
             {phase === 'active' && <Runway runway={runway} />}
 
             {phase === 'consent' && role === 'caller' && (
-              <p className="text-sm text-ink opacity-80">
-                Free trial over. Continue at <b>{rupeesPerMin(call?.pricePerMinuteMinor)}</b>,
-                charged by the second. You can hang up any time.
+              <p className="max-w-xs text-sm text-white/80">
+                Free trial over. Continue at <b>{rupeesPerMin(call?.pricePerMinuteMinor)}</b>, charged by the second. You can hang up any time.
               </p>
             )}
-
             {mediaError && connected && (
-              <p role="alert" className="rounded-lg bg-error/10 px-3 py-2 text-xs text-error">
-                {mediaError}
-              </p>
+              <p role="alert" className="rounded-lg bg-error/20 px-3 py-2 text-xs text-white">{mediaError}</p>
             )}
-
             {phase === 'error' && (
-              <p role="alert" className="rounded-lg bg-error/10 px-3 py-2 text-sm text-error">
+              <p role="alert" className="rounded-lg bg-error/20 px-3 py-2 text-sm text-white">
                 {errorMessage || 'Something went wrong with the call.'}
               </p>
             )}
+          </div>
+        )}
 
-            {/* Mic / camera controls while connected. */}
-            {connected && (
-              <div className="flex w-full justify-center gap-2">
-                <Button
-                  variant="outline"
-                  className="flex-1"
-                  onClick={toggleMic}
-                  aria-pressed={!micOn}
-                >
-                  {micOn ? 'Mute' : 'Unmute'}
-                </Button>
-                {isVideo && (
-                  <Button
-                    variant="outline"
-                    className="flex-1"
-                    onClick={toggleCam}
-                    aria-pressed={!camOn}
-                  >
-                    {camOn ? 'Camera off' : 'Camera on'}
-                  </Button>
-                )}
-              </div>
+        {/* Controls */}
+        <div className={`${fullVideo ? 'absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent' : ''} px-6 pb-7 pt-4`}>
+          {phase === 'consent' && role === 'caller' && (
+            <button
+              type="button"
+              onClick={consent}
+              className="mb-4 w-full rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            >
+              Continue (paid)
+            </button>
+          )}
+
+          <div className="flex items-center justify-center gap-4">
+            {phase === 'incoming' && (
+              <>
+                <RoundBtn tone="danger" onClick={reject} icon={PhoneOff} label="Decline" />
+                <RoundBtn tone="success" onClick={accept} icon={Phone} label="Accept" />
+              </>
             )}
 
-            <div className="flex w-full gap-2 pt-1">
-              {phase === 'incoming' && (
-                <>
-                  <Button variant="outline" className="flex-1" onClick={reject}>
-                    Decline
-                  </Button>
-                  <Button className="flex-1" onClick={accept}>
-                    Accept
-                  </Button>
-                </>
-              )}
+            {connected && (
+              <>
+                <RoundBtn onClick={toggleMic} icon={micOn ? Mic : MicOff} label={micOn ? 'Mute' : 'Unmute'} />
+                {isVideo && <RoundBtn onClick={toggleCam} icon={camOn ? Video : VideoOff} label={camOn ? 'Camera off' : 'Camera on'} />}
+                <RoundBtn tone="danger" onClick={hangUp} icon={PhoneOff} label="End call" />
+              </>
+            )}
 
-              {(phase === 'outgoing' || phase === 'connecting' || phase === 'trial') && (
-                <Button variant="outline" className="w-full" onClick={hangUp}>
-                  {phase === 'outgoing' ? 'Cancel' : 'Hang up'}
-                </Button>
-              )}
+            {(phase === 'outgoing' || phase === 'connecting') && (
+              <RoundBtn tone="danger" onClick={hangUp} icon={PhoneOff} label={phase === 'outgoing' ? 'Cancel' : 'Hang up'} />
+            )}
 
-              {phase === 'consent' &&
-                (role === 'caller' ? (
-                  <>
-                    <Button variant="outline" className="flex-1" onClick={hangUp}>
-                      Hang up
-                    </Button>
-                    <Button className="flex-1" onClick={consent}>
-                      Continue (paid)
-                    </Button>
-                  </>
-                ) : (
-                  <Button variant="outline" className="w-full" onClick={hangUp}>
-                    Hang up
-                  </Button>
-                ))}
-
-              {phase === 'active' && (
-                <Button variant="outline" className="w-full" onClick={hangUp}>
-                  Hang up
-                </Button>
-              )}
-
-              {(phase === 'ended' || phase === 'error') && (
-                <Button className="w-full" onClick={reset}>
-                  Close
-                </Button>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+            {(phase === 'ended' || phase === 'error') && (
+              <button
+                type="button"
+                onClick={reset}
+                className="w-full rounded-xl border border-white/25 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              >
+                Close
+              </button>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -293,7 +288,7 @@ function StatusLine({ phase, role, endReason, isVideo }) {
           : 'Call ended',
     error: 'Call problem',
   }[phase];
-  return <div className="mt-0.5 text-sm text-ink opacity-60">{text}</div>;
+  return <div className="mt-0.5 text-sm text-white/60">{text}</div>;
 }
 
 // Display-only free-trial countdown. The caller tells the server once when it
@@ -312,23 +307,26 @@ function TrialTimer({ call, role }) {
     return () => clearTimeout(t);
   }, [left, role, expireTrial]);
 
-  return <div className="text-3xl font-bold tabular-nums text-primary">{mmss(left)}</div>;
+  return (
+    <div>
+      <div className="text-4xl font-bold tabular-nums text-white">{mmss(left)}</div>
+      <div className="text-xs text-white/60">free trial left</div>
+    </div>
+  );
 }
 
-function Runway({ runway }) {
+function Runway({ runway, compact = false }) {
   const secondsUntilZero = runway?.secondsUntilZero;
   const billed = runway?.billedSeconds ?? 0;
   const low = secondsUntilZero != null && secondsUntilZero <= LOW_BALANCE_SECONDS;
   return (
-    <div className="space-y-1">
-      <div className="text-3xl font-bold tabular-nums text-ink">{mmss(billed)}</div>
+    <div className={compact ? 'mt-1' : 'space-y-1'}>
+      <div className={`font-bold tabular-nums text-white ${compact ? 'text-xl' : 'text-4xl'}`}>{mmss(billed)}</div>
       {secondsUntilZero == null ? (
-        <div className="text-xs text-ink opacity-60">Billing…</div>
+        <div className="text-xs text-white/60">Billing…</div>
       ) : (
-        <div className={`text-xs ${low ? 'font-semibold text-error' : 'text-ink opacity-60'}`}>
-          {low
-            ? `Low balance — about ${mmss(secondsUntilZero)} left`
-            : `About ${mmss(secondsUntilZero)} of balance left`}
+        <div className={`text-xs ${low ? 'font-semibold text-error' : 'text-white/60'}`}>
+          {low ? `Low balance — about ${mmss(secondsUntilZero)} left` : `About ${mmss(secondsUntilZero)} of balance left`}
         </div>
       )}
     </div>
