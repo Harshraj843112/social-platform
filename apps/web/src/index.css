@@ -3,41 +3,43 @@
 @tailwind utilities;
 
 /* ---------------------------------------------------------------------------
-   Design tokens. Semantic colour variables drive Tailwind tokens (see
-   tailwind.config.js), so Light/Dark swap by changing these variables, never
-   the class names. Palette: premium photography-led social (violet + coral).
+   Design tokens — Connect visual identity. Semantic colour variables drive the
+   Tailwind tokens (see tailwind.config.js), so Light/Dark swap by changing these
+   variables, never the class names.
+   Identity: Deep Plum #581558 · Warm White #FFFCF8 · Soft Lavender #F3E5F5 ·
+   Plus Jakarta Sans. Photography-led, premium, human-centred.
    -------------------------------------------------------------------------- */
 :root {
   color-scheme: light;
-  --color-background: #f8f9fc;
+  --color-background: #fffcf8; /* warm white */
   --color-surface: #ffffff;
-  --color-surface-2: #f1f3f8;
+  --color-surface-2: #f6f1ee; /* warm neutral panel / hover */
   --color-surface-3: #ffffff;
-  --color-ink: #171a26;
-  --color-muted: #596174;
-  --color-primary: #6546e8;
-  --color-primary-hover: #5236c9;
-  --color-secondary: #e95d72; /* warm/coral accent */
-  --color-soft: #eeeafe;
-  --color-border: #e5e8f0;
-  --color-success: #087b59;
+  --color-ink: #241a24; /* warm near-black */
+  --color-muted: #6c6470;
+  --color-primary: #581558; /* deep plum */
+  --color-primary-hover: #431042;
+  --color-secondary: #8a2680; /* lighter plum (gradients / accents) */
+  --color-soft: #f3e5f5; /* soft lavender — active nav, chips, pills */
+  --color-border: #ece3e9;
+  --color-success: #12925a;
   --color-warning: #9a5800;
   --color-error: #c52d43;
 }
 
 .dark {
   color-scheme: dark;
-  --color-background: #101116;
-  --color-surface: #191b23;
-  --color-surface-2: #222530;
-  --color-surface-3: #2a2d39;
-  --color-ink: #f7f8fc;
-  --color-muted: #b4bacb;
-  --color-primary: #a995ff;
-  --color-primary-hover: #bca9ff;
-  --color-secondary: #ff8298;
-  --color-soft: #332a50;
-  --color-border: #343744;
+  --color-background: #15101a;
+  --color-surface: #1e1724;
+  --color-surface-2: #2a2130;
+  --color-surface-3: #322739;
+  --color-ink: #f6f0f6;
+  --color-muted: #b7adbb;
+  --color-primary: #d79bcf; /* light plum for contrast on dark */
+  --color-primary-hover: #e7b6e0;
+  --color-secondary: #e09ad6;
+  --color-soft: #3a2740; /* dark lavender */
+  --color-border: #362c3c;
   --color-success: #46d6a4;
   --color-warning: #f5ba69;
   --color-error: #ff8291;
@@ -47,7 +49,7 @@ body {
   margin: 0;
   background: var(--color-background);
   color: var(--color-ink);
-  font-family: Inter, system-ui, sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -55,7 +57,7 @@ body {
 /* Hindi: Noto Sans Devanagari (loaded in index.html) when the prefs store adds
    .lang-hi to <html>. */
 html.lang-hi body {
-  font-family: 'Noto Sans Devanagari', Inter, system-ui, sans-serif;
+  font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', system-ui, sans-serif;
 }
 
 /* Respect reduced-motion for the whole app. */

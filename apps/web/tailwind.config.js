@@ -37,8 +37,8 @@ export default {
         float: '0 8px 30px rgba(23,26,38,0.12)',
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        deva: ['"Noto Sans Devanagari"', 'Inter', 'sans-serif'],
+        sans: ['"Plus Jakarta Sans"', 'Segoe UI', 'system-ui', 'sans-serif'],
+        deva: ['"Noto Sans Devanagari"', '"Plus Jakarta Sans"', 'sans-serif'],
       },
       transitionDuration: {
         DEFAULT: '150ms',
