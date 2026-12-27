@@ -2,23 +2,45 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ---------------------------------------------------------------------------
+   Design tokens. Semantic colour variables drive Tailwind tokens (see
+   tailwind.config.js), so Light/Dark swap by changing these variables, never
+   the class names. Palette: premium photography-led social (violet + coral).
+   -------------------------------------------------------------------------- */
 :root {
-  --color-primary: #5b43d6;
-  --color-secondary: #0f766e;
-  --color-background: #f6f4fc;
+  color-scheme: light;
+  --color-background: #f8f9fc;
   --color-surface: #ffffff;
-  --color-ink: #19172b;
-  --color-success: #15803d;
-  --color-warning: #d97706;
-  --color-error: #dc2626;
+  --color-surface-2: #f1f3f8;
+  --color-surface-3: #ffffff;
+  --color-ink: #171a26;
+  --color-muted: #596174;
+  --color-primary: #6546e8;
+  --color-primary-hover: #5236c9;
+  --color-secondary: #e95d72; /* warm/coral accent */
+  --color-soft: #eeeafe;
+  --color-border: #e5e8f0;
+  --color-success: #087b59;
+  --color-warning: #9a5800;
+  --color-error: #c52d43;
 }
 
-:root { color-scheme: light; }
 .dark {
   color-scheme: dark;
-  --color-background: #0f0e17;
-  --color-surface: #1a1826;
-  --color-ink: #f6f4fc;
+  --color-background: #101116;
+  --color-surface: #191b23;
+  --color-surface-2: #222530;
+  --color-surface-3: #2a2d39;
+  --color-ink: #f7f8fc;
+  --color-muted: #b4bacb;
+  --color-primary: #a995ff;
+  --color-primary-hover: #bca9ff;
+  --color-secondary: #ff8298;
+  --color-soft: #332a50;
+  --color-border: #343744;
+  --color-success: #46d6a4;
+  --color-warning: #f5ba69;
+  --color-error: #ff8291;
 }
 
 body {
@@ -26,10 +48,24 @@ body {
   background: var(--color-background);
   color: var(--color-ink);
   font-family: Inter, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-/* Hindi: render in Noto Sans Devanagari (loaded in index.html), applied when
-   the prefs store adds .lang-hi to <html>. */
+/* Hindi: Noto Sans Devanagari (loaded in index.html) when the prefs store adds
+   .lang-hi to <html>. */
 html.lang-hi body {
   font-family: 'Noto Sans Devanagari', Inter, system-ui, sans-serif;
+}
+
+/* Respect reduced-motion for the whole app. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
